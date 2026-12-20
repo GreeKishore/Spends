@@ -166,6 +166,8 @@ const LK='spends.lock';
 let lockCfg={mode:'off',auto:60,fails:0,until:0};
 try{const c=JSON.parse(localStorage.getItem(LK)||'null');if(c&&typeof c==='object')lockCfg=Object.assign(lockCfg,c)}catch(e){}
 const saveLock=()=>{try{localStorage.setItem(LK,JSON.stringify(lockCfg))}catch(e){}};
+const qOK=()=>!!(hasCrypto&&window.PublicKeyCredential&&navigator.credentials);
+let offerPw='';
 let unlocked=false,hiddenAt=0,devOK=false,pinBuf='',pinBusy=false,lkTimer=0,devBusy=false;
 const assertDevice=()=>navigator.credentials.get({publicKey:{challenge:rnd(32),rpId:location.hostname,allowCredentials:[{type:'public-key',id:unb64(lockCfg.cred),transports:['internal']}],userVerification:'required',timeout:60000}});
 async function enableDevice(){
@@ -221,6 +223,12 @@ async function unlockQuick(){
     key=k;lockCfg.fails=0;lockCfg.until=0;saveLock();devBusy=false;await afterUnlock();
   }catch(e){devBusy=false;setLkMsg('Not unlocked. Tap the fingerprint to try again, or use your password.')}
 }
+function offerQuick(pw){
+  let no=false;try{no=!!localStorage.getItem('spends.qdecl')}catch(e){}
+  if(no||WS||lockCfg.quick||!qOK()||lockCfg.mode==='device'||!unlocked)return;
+  offerPw=pw;
+  showSheet('<div style="display:grid;gap:14px">'+head('Skip typing next time?')+'<div class="qi">'+FP+'</div><p class="small">Use your fingerprint, face or screen lock to open Spends. Your password stays as a backup, and your data stays encrypted.</p><div class="acts"><button type="button" class="btn" data-act="qoffYes">Turn on</button><button type="button" class="btn sec" data-act="close">Not now</button></div><button type="button" class="link" data-act="qoffNo">Do not ask again</button><p id="q-err" class="err" role="alert" hidden></p></div>');
+}
 function drawQuick(){
   const pw=lockCfg.mode==='pw';
   showSheet('<form id="qform" novalidate><div style="display:grid;gap:16px">'+head('Quick sign-in')+'<div class="qi">'+FP+'</div><p class="muted small">After this, your fingerprint, face or screen lock opens Spends. You will not need to type your '+(pw?'password':'PIN')+' each time. Enter it once to turn this on.</p><label class="fld"><span>'+(pw?'Your password':'Your PIN')+'</span><input id="q1" type="password" '+(pw?'autocomplete="current-password"':'inputmode="numeric" maxlength="6" autocomplete="off"')+'></label><p id="q-err" class="err" role="alert" hidden></p><div class="acts"><button type="submit" class="btn">Turn on</button></div></div></form>');
@@ -274,7 +282,7 @@ async function submitPw(e){
   e.preventDefault();if(pinBusy||lkStatus())return;
   const v=$('lkPw').value;if(!v)return;
   pinBusy=true;const ok=await tryPin(v);pinBusy=false;
-  if(ok){lockCfg.fails=0;lockCfg.until=0;saveLock();await afterUnlock()}
+  if(ok){lockCfg.fails=0;lockCfg.until=0;saveLock();await afterUnlock();offerQuick(v)}
   else{pinFailed('password');$('lkPw').value='';$('lkPw').focus()}
 }
 function drawPwChange(){
@@ -335,7 +343,7 @@ function lockNow(){
 }
 function resetAll(skipConfirm){
   if(!skipConfirm&&!confirm('This permanently erases all Spends data on this phone. If you have a backup you can restore it afterwards. Continue?'))return;
-  ['spends.v1','spends.lock','spends.lastBy','spends.lastMethod','spends.wel','spends.bn','spends.fired'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+  ['spends.v1','spends.lock','spends.lastBy','spends.lastMethod','spends.wel','spends.bn','spends.fired','spends.qdecl'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
   try{indexedDB.deleteDatabase('spends-dk');indexedDB.deleteDatabase('spends-rem')}catch(e){}
   ready=false;location.reload();
 }
@@ -373,10 +381,10 @@ async function submitLockOff(e){
 function securityCard(){
   const m=lockCfg.mode;let h='<div class="card setgrp"><h2>App lock</h2>';
   if(m==='off'){
-    h+='<p class="muted small">Ask for your fingerprint, face or screen lock, or a PIN, every time Spends opens.</p><div class="acts" style="flex-wrap:wrap">'+(devOK?'<button class="btn sm" data-act="lockDevice">Use phone lock</button>':'')+(hasCrypto?'<button class="btn '+(devOK?'sec ':'')+'sm" data-act="lockPin">Use a PIN</button>':'')+'</div>'+
+    h+='<p class="muted small">Ask for your fingerprint, face or screen lock, or a PIN, every time Spends opens.</p><div class="acts" style="flex-wrap:wrap">'+((devOK||qOK())?'<button class="btn sm" data-act="lockDevice">Use phone lock</button>':'')+(hasCrypto?'<button class="btn '+((devOK||qOK())?'sec ':'')+'sm" data-act="lockPin">Use a PIN</button>':'')+'</div>'+
       (!devOK&&!hasCrypto?'<p class="muted small">App lock needs a secure (https) connection.</p>':'<p class="muted small">Phone lock keeps other people out of the app. A PIN does that and also encrypts your entries on this phone.</p>');
   }else{
-    h+='<p class="small"><b>On.</b> '+(m==='pin'?'PIN, entries are encrypted.':m==='pw'?'Signed in with your password. Entries are encrypted.':'Phone lock.')+(lockCfg.quick?' Quick sign-in with your phone lock is on.':'')+'</p><div class="fld"><span>Lock after leaving the app for</span><div class="seg" role="group" aria-label="Auto-lock">'+[[0,'Right away'],[60,'1 min'],[300,'5 min']].map(o=>'<button data-act="autoLock" data-v="'+o[0]+'" aria-pressed="'+(lockCfg.auto===o[0])+'">'+o[1]+'</button>').join('')+'</div></div><div class="acts" style="flex-wrap:wrap"><button class="btn sec sm" data-act="lockNow">'+(m==='pw'?'Sign out':'Lock now')+'</button>'+(m!=='device'&&devOK?(lockCfg.quick?'<button class="btn sec sm" data-act="quickOff">Turn off quick sign-in</button>':'<button class="btn sec sm" data-act="quickOn">Use phone lock to sign in</button>'):'')+(m==='pin'?'<button class="btn sec sm" data-act="pinChange">Change PIN</button>':m==='pw'?'<button class="btn sec sm" data-act="pinChange">Change password</button>':'')+'<button class="btn danger sm" data-act="lockOff">Turn off</button></div>'+(lockCfg.auto===0?'<p class="muted small">Right away also locks while you pick a backup file to restore. Choose 1 min first if that happens.</p>':'');
+    h+='<p class="small"><b>On.</b> '+(m==='pin'?'PIN, entries are encrypted.':m==='pw'?'Signed in with your password. Entries are encrypted.':'Phone lock.')+(lockCfg.quick?' Quick sign-in with your phone lock is on.':'')+'</p><div class="fld"><span>Lock after leaving the app for</span><div class="seg" role="group" aria-label="Auto-lock">'+[[0,'Right away'],[60,'1 min'],[300,'5 min']].map(o=>'<button data-act="autoLock" data-v="'+o[0]+'" aria-pressed="'+(lockCfg.auto===o[0])+'">'+o[1]+'</button>').join('')+'</div></div><div class="acts" style="flex-wrap:wrap"><button class="btn sec sm" data-act="lockNow">'+(m==='pw'?'Sign out':'Lock now')+'</button>'+(m!=='device'&&qOK()?(lockCfg.quick?'<button class="btn sec sm" data-act="quickOff">Turn off quick sign-in</button>':'<button class="btn sec sm" data-act="quickOn">Use phone lock to sign in</button>'):'')+(m==='pin'?'<button class="btn sec sm" data-act="pinChange">Change PIN</button>':m==='pw'?'<button class="btn sec sm" data-act="pinChange">Change password</button>':'')+'<button class="btn danger sm" data-act="lockOff">Turn off</button></div>'+(lockCfg.auto===0?'<p class="muted small">Right away also locks while you pick a backup file to restore. Choose 1 min first if that happens.</p>':'');
   }
   return h+'</div>';
 }
@@ -946,7 +954,7 @@ function saveHandle(e){
 /* ---------- sheet plumbing ---------- */
 let opener=null,afterSheet=null;
 function showSheet(html){if($('ov').hidden)opener=document.activeElement;$('sheet').innerHTML=html;$('ov').hidden=false;$('sheet').scrollTop=0}
-function closeSheet(){$('ov').hidden=true;$('sheet').innerHTML='';afterSheet=null;if(opener&&opener.focus&&document.contains(opener))try{opener.focus()}catch(e){}}
+function closeSheet(){offerPw='';$('ov').hidden=true;$('sheet').innerHTML='';afterSheet=null;if(opener&&opener.focus&&document.contains(opener))try{opener.focus()}catch(e){}}
 function back(){const f=afterSheet;afterSheet=null;if(f)f();else closeSheet()}
 const head=(t,x)=>'<div class="sh-h"><h2>'+t+'</h2><button type="button" class="xbtn" data-act="'+(x||'close')+'" aria-label="Close">×</button></div>';
 const swatches=(sel,id)=>'<div class="sw" id="'+id+'">'+COLORS.map(c=>'<button type="button" style="--c:'+c+'" data-c="'+c+'" aria-label="Colour '+c+'" aria-pressed="'+(c===sel)+'"></button>').join('')+'</div>';
@@ -993,7 +1001,7 @@ function drawEntry(focus){
    '<label class="fld"><span>Note</span><input id="e-note" type="text" maxlength="80" autocomplete="off" placeholder="'+(isT?'Card bill, ATM withdrawal...':'Dinner, petrol, rent...')+'" value="'+esc(E.note)+'"></label>'+repeatField()+
    '<p id="e-hint" class="muted small" hidden></p><p id="e-err" class="err" role="alert"'+(E.err?'':' hidden')+'>'+esc(E.err)+'</p>'+
    (isT?'<p class="muted small">Transfers move money between your accounts and are not counted as spending or income. Use one for credit card bill payments.</p>':'')+
-   '<div class="acts">'+(E.id?'<button type="button" class="btn danger" id="e-del" data-act="delEntry">Delete</button>':'')+'<button type="submit" class="btn">'+(E.id?'Save changes':'Save')+'</button></div>';
+   '<div class="acts">'+(E.id?'<button type="button" class="btn danger" id="e-del" data-act="delEntry">Delete</button>':'')+'<button type="submit" class="btn">'+(E.id?'Save changes':'Save')+'</button>'+(E.id?'':'<button type="submit" class="btn sec" id="e-more">Save and add another</button>')+'</div>';
   showSheet('<form id="eform" novalidate>'+'<div style="display:grid;gap:16px">'+head(E.id?'Edit entry':'New entry')+body+'</div></form>');
   hint();
   if(focus)setTimeout(()=>{const a=$('e-amt');if(a)a.focus()},30);
@@ -1029,7 +1037,9 @@ function submitEntry(e){
   }else put(t);
   if(ty!=='transfer'){lastMethod=E.method;const kk=(METHODS.find(m=>m[0]===E.method)||METHODS[0])[2];if(E.acc)lastBy[kk]=E.acc;try{localStorage.setItem('spends.lastBy',JSON.stringify(lastBy));localStorage.setItem('spends.lastMethod',lastMethod)}catch(x){}}
   if(t.date.slice(0,7)!==ym)ym=t.date.slice(0,7);
-  const was=!!E.id;closeSheet();render();toast(was?'Entry updated':'Entry saved');
+  const was=!!E.id,more=!was&&e.submitter&&e.submitter.id==='e-more';
+  if(more){const k=E;E=newE(ty);E.date=k.date;E.method=k.method;E.acc=k.acc;E.to=k.to;E.cat=ty==='transfer'?'':k.cat;render();drawEntry(true);toast('Saved. Add the next one.');return}
+  closeSheet();render();toast(was?'Entry updated':'Entry saved');
 }
 const newId=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
@@ -1185,8 +1195,10 @@ document.addEventListener('click',e=>{
     case 'remPerm':try{Notification.requestPermission().then(()=>{openRem();syncRemSW()})}catch(x){toast('Notifications are not available here')}break;
     case 'remIcs':try{downloadFile('spends-reminders.ics',remIcs(),'text/calendar;charset=utf-8');toast('Open the file to add it to your calendar')}catch(x){toast('Could not create the file')}break;
     case 'quick':unlockQuick();break;
+    case 'qoffYes':enableQuick(offerPw).then(r=>{if(r==='ok'){closeSheet();render();toast('Quick sign-in is on')}}).catch(()=>{const x=$('q-err');if(x){x.textContent='Could not set up phone lock. Make sure a fingerprint or screen lock is set on this device.';x.hidden=false}});break;
+    case 'qoffNo':try{localStorage.setItem('spends.qdecl','1')}catch(x){}closeSheet();break;
     case 'quickOn':drawQuick();break;
-    case 'quickOff':disableQuick();render();toast('Quick sign-in is off');break;
+    case 'quickOff':disableQuick();try{localStorage.setItem('spends.qdecl','1')}catch(x){}render();toast('Quick sign-in is off');break;
     case 'bnClose':try{localStorage.setItem(BNKEY,'1')}catch(x){}render();break;
     case 'welNext':if(WS){if(WS.i>=3)closeWelcome();else{WS.i++;drawWelcome()}}break;
     case 'welPrev':if(WS&&WS.i>0){WS.i--;drawWelcome()}break;
@@ -1364,7 +1376,7 @@ function confetti(n){
 }
 function welSlides(){
   const nm=(settings.name||profName||'').trim(),q=QUOTES[Math.floor(Date.now()/864e5)%QUOTES.length];
-  const canQ=!!(freshPw&&devOK&&hasCrypto&&(lockCfg.mode==='pw'||lockCfg.mode==='pin')&&!lockCfg.quick);
+  const canQ=!!(freshPw&&qOK()&&(lockCfg.mode==='pw'||lockCfg.mode==='pin')&&!lockCfg.quick);
   const items=[
     ['💾','Back up now and then','Your data lives only on this device. If the phone is lost or reset, a backup file is the only way back. Find it in You, then Your data.'],
     [lockCfg.mode==='pw'?'🔑':'🔒',lockCfg.mode==='pw'?'Passwords cannot be recovered':'Add a lock','There is no server to reset a password, so keep your backup safe. '+(lockCfg.mode==='pw'?'':'You can add a PIN or phone lock in You, then Lock and protect.')],
