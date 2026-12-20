@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-pal="camel">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spends</title>
+<meta name="description" content="Spends: a private money tracker for expenses, income, accounts, cards and budgets in rupees. Your data stays on your phone.">
+<meta name="theme-color" id="tc" content="#000000">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Spends">
+<link rel="stylesheet" href="app.css"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body>
+
+<div class="shell">
+  <nav class="nav" aria-label="Main">
+    <div class="brand">Spends</div>
+    <button class="ni" data-act="nav" data-v="home"><i data-ic="home"></i><span>Home</span></button>
+    <button class="ni" data-act="nav" data-v="activity"><i data-ic="list"></i><span>Activity</span></button>
+    <button class="ni plus" data-act="add" aria-label="Add entry"><i data-ic="plus"></i><span>Add</span></button>
+    <button class="ni" data-act="nav" data-v="accounts"><i data-ic="wallet"></i><span>Accounts</span></button>
+    <button class="ni" data-act="nav" data-v="insights"><i data-ic="chart"></i><span>Insights</span></button>
+    <button class="ni only-wide" data-act="nav" data-v="more"><i data-ic="gear"></i><span>You</span></button>
+  </nav>
+  <div class="content">
+    <header class="bar"><h1 id="title">Home</h1><div id="monthPill" class="pill"></div><button class="roundbtn hide-wide" data-act="nav" data-v="more" aria-label="You: profile and settings"><i data-ic="gear"></i></button></header>
+    <main id="view"></main>
+  </div>
+</div>
+
+<input id="importIn" type="file" accept=".csv,text/csv,text/plain" hidden>
+<input id="restoreIn" type="file" accept="application/json,.json" hidden>
+<div id="lockscr" class="lockscr" role="dialog" aria-modal="true" aria-label="Spends is locked" hidden></div>
+<div id="welcome" class="welcome" hidden></div>
+<div id="stories" class="stories" role="dialog" aria-modal="true" aria-label="Your week in stories" hidden></div>
+<div id="ov" class="ov" hidden><div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="Editor"></div></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
