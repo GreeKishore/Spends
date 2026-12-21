@@ -496,3 +496,5 @@ details.more summary{cursor:pointer;font-weight:600;color:var(--muted);font-size
 #eform .amtbox input{height:60px;font-size:48px}
 #eform .amtbox span{font-size:36px}
 .kp{display:none}
+.actsum{padding:2px 4px;min-height:18px}
+.link.inl{display:inline;min-height:0;height:auto;padding:0 2px;font-size:inherit}
