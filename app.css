@@ -500,3 +500,18 @@ details.more summary{cursor:pointer;font-weight:600;color:var(--muted);font-size
 .link.inl{display:inline;min-height:0;height:auto;padding:0 2px;font-size:inherit}
 .search{scroll-margin-top:110px}
 .search:focus,.search:focus-visible{outline:none;border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+
+/* ---- entry hero card ---- */
+.ehero{position:relative;overflow:hidden;isolation:isolate;border-radius:26px;padding:12px 12px 8px;color:var(--hero-ink);display:grid;gap:6px;background:radial-gradient(circle at 100% 0,color-mix(in srgb,var(--camel) 30%,transparent),transparent 55%),linear-gradient(160deg,var(--hero),color-mix(in srgb,var(--hero) 62%,#000));transition:background .3s}
+.ehero.t-income{background:radial-gradient(circle at 100% 0,color-mix(in srgb,#6fd3a0 28%,transparent),transparent 55%),linear-gradient(160deg,color-mix(in srgb,var(--hero) 45%,#0e5a40),color-mix(in srgb,var(--hero) 25%,#031a12))}
+.ehero.t-transfer{background:radial-gradient(circle at 100% 0,color-mix(in srgb,#9db0c4 26%,transparent),transparent 55%),linear-gradient(160deg,color-mix(in srgb,var(--hero) 40%,#2c3b4a),color-mix(in srgb,var(--hero) 20%,#0a1118))}
+.ehero .seg{background:rgba(0,0,0,.3);border-color:transparent}
+.ehero .seg button{color:color-mix(in srgb,var(--hero-ink) 66%,transparent);background:none}
+.ehero .seg button[aria-pressed="true"]{background:rgba(255,255,255,.17);color:var(--hero-ink);box-shadow:none}
+.ehero .amtbox span,.ehero .amtbox input{color:var(--hero-ink)}
+.ehero .amtbox input::placeholder{color:color-mix(in srgb,var(--hero-ink) 45%,transparent)}
+.ehero .micbtn{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);color:var(--hero-ink)}
+.ehero .micbtn.on{background:var(--hero-ink);color:var(--hero)}
+.ehero .micbtn .ring{border-color:var(--hero-ink)}
+.sheet{grid-template-columns:minmax(0,1fr)}
+#eform{min-width:0}
