@@ -452,7 +452,7 @@ function prevMonth(){const p=ym.split('-').map(Number);const d=new Date(p[0],p[1
 const monthLabel=()=>{const p=ym.split('-').map(Number);return new Date(p[0],p[1]-1,1).toLocaleDateString('en-IN',{month:'short',year:'numeric'})};
 
 /* ---------- mascot, scenes, helpers ---------- */
-const VERSION='3.0.0',BUILD='21 Dec 2026 · r14',FEEDBACK_EMAIL='';
+const VERSION='3.0.0',BUILD='21 Dec 2026 · r15',FEEDBACK_EMAIL='';
 const CAMEL='#d3a468';
 const dunePath=col=>'<ellipse cx="32" cy="43" rx="23" ry="17" fill="'+col+'"/><circle cx="32" cy="24" r="11.5" fill="'+col+'"/><rect x="17" y="53" width="9" height="7" rx="3.5" fill="'+col+'"/><rect x="38" y="53" width="9" height="7" rx="3.5" fill="'+col+'"/><g class="eyes"><circle cx="24" cy="41" r="2.7" fill="#14203f"/><circle cx="40" cy="41" r="2.7" fill="#14203f"/></g><path d="M27 47.5q5 4.5 10 0" fill="none" stroke="#14203f" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="19" cy="46" rx="3" ry="2" fill="#e58f6b" opacity=".55"/><ellipse cx="45" cy="46" rx="3" ry="2" fill="#e58f6b" opacity=".55"/>';
 const mascot=(sz,col)=>'<svg class="dune" width="'+sz+'" height="'+sz+'" viewBox="0 0 64 64" aria-hidden="true">'+dunePath(col||CAMEL)+'</svg>';
@@ -994,31 +994,52 @@ function repeatField(){
   if(E.id)return E.old&&E.old.rec?'<p class="muted small">↻ Added by a repeating entry. Manage repeats under You.</p>':'';
   return '<label class="fld"><span>Repeat</span><select id="e-rep"><option value="">Does not repeat</option>'+['weekly','monthly','yearly'].map(f=>'<option value="'+f+'"'+((E.rep||'')===f?' selected':'')+'>'+FREQ[f]+'</option>').join('')+'</select></label>';
 }
-function drawEntry(focus){
-  const ty=E.type,isT=ty==='transfer';
-  const chips=(key)=>'<div class="chips" data-key="'+key+'">'+accs().map(a=>'<button type="button" class="chip" data-act="pickAcc" data-key="'+key+'" data-id="'+esc(a.id)+'" aria-pressed="'+(E[key]===a.id)+'">'+(KINDS[a.k]||KINDS.other)[1]+' '+esc(a.n)+'</button>').join('')+'</div>';
-  let body='<div class="ehero t-'+ty+'"><div class="seg" role="group" aria-label="Entry type">'+[['expense','Expense'],['income','Income'],['transfer','Transfer']].map(x=>'<button type="button" data-act="etype" data-t="'+x[0]+'" aria-pressed="'+(ty===x[0])+'">'+x[1]+'</button>').join('')+'</div>'+
-   '<div class="amtbox"><span>₹</span><input id="e-amt" class="num" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0" value="'+esc(E.amount)+'" aria-label="Amount in rupees">'+(!E.id?'<button type="button" class="micbtn" data-act="voice" aria-label="Add by voice"><span class="ring"></span>'+MIC+'</button>':'')+'</div></div></div>';
-  if(!isT)body+='<div class="crow" role="group" aria-label="Category">'+cats().filter(c=>c.t===ty).map(c=>'<button type="button" class="ct" data-act="pickCat" data-n="'+esc(c.n)+'" aria-pressed="'+(E.cat===c.n)+'"><span class="ic" style="--c:'+esc(c.c)+'">'+esc(c.e)+'</span><span>'+esc(c.n)+'</span></button>').join('')+'<button type="button" class="ct new" data-act="catNewE"><b>＋</b><span>New</span></button></div>';
+function dayLabel(d){const t0=today();return d===t0?'Today':d===dstr(dayAdd(parseD(t0),-1))?'Yesterday':d}
+function drawEntryPanel(){
+  const ty=E.type,isT=ty==='transfer',t0=today(),y1=dstr(dayAdd(parseD(t0),-1));
+  const chips=(key)=>'<div class="chips wrapc">'+accs().map(a=>'<button type="button" class="chip" data-act="pickAcc" data-key="'+key+'" data-id="'+esc(a.id)+'" aria-pressed="'+(E[key]===a.id)+'">'+(KINDS[a.k]||KINDS.other)[1]+' '+esc(a.n)+'</button>').join('')+'</div>';
+  let b='<div class="phead"><h2>Payment and date</h2><button type="button" class="link" data-act="ePanelDone">Done</button></div>';
   if(isT){
-    if(accs().length>1)body+='<div class="fld"><span>From</span>'+chips('acc')+'</div><div class="fld"><span>To</span>'+chips('to')+'</div>';
-    else body+='<div class="fld"><span>Accounts</span><div class="chips"><button type="button" class="chip" data-act="accNewE" data-k="bank">＋ Add an account</button></div></div><p class="muted small">Transfers need two accounts.</p>';
+    b+='<div class="fld"><span>From</span>'+chips('acc')+'</div><div class="fld"><span>To</span>'+chips('to')+'</div>';
   }else{
     const ml=methodsFor(ty),m=ml.find(x=>x[0]===E.method)||ml[0],kind=m[2];
-    body+='<div class="fld"><span>'+(ty==='income'?'Received via':'Paid with')+'</span><div class="chips">'+ml.map(x=>'<button type="button" class="chip" data-act="pickMethod" data-m="'+esc(x[0])+'" aria-pressed="'+(x[0]===m[0])+'">'+x[1]+' '+esc(x[0])+'</button>').join('')+'</div></div>';
+    b+='<div class="fld"><span>'+(ty==='income'?'Received via':'Paid with')+'</span><div class="chips wrapc">'+ml.map(x=>'<button type="button" class="chip" data-act="pickMethod" data-m="'+esc(x[0])+'" aria-pressed="'+(x[0]===m[0])+'">'+x[1]+' '+esc(x[0])+'</button>').join('')+'</div></div>';
     if(kind!=='cash'){
       const lab={bank:'Which bank?',card:'Which credit card?',wallet:'Which wallet?'}[kind],add={bank:'＋ Add bank',card:'＋ Add card',wallet:'＋ Add wallet'}[kind];
-      body+='<div class="fld"><span>'+lab+'</span><div class="chips">'+accs().filter(a=>a.k===kind).map(a=>'<button type="button" class="chip" data-act="pickAcc" data-key="acc" data-id="'+esc(a.id)+'" aria-pressed="'+(E.acc===a.id)+'">'+esc(a.n)+(a.last4?' ••'+esc(a.last4):'')+'</button>').join('')+'<button type="button" class="chip" data-act="accNewE" data-k="'+kind+'">'+add+'</button></div></div>';
+      b+='<div class="fld"><span>'+lab+'</span><div class="chips wrapc">'+accs().filter(a=>a.k===kind).map(a=>'<button type="button" class="chip" data-act="pickAcc" data-key="acc" data-id="'+esc(a.id)+'" aria-pressed="'+(E.acc===a.id)+'">'+esc(a.n)+(a.last4?' ••'+esc(a.last4):'')+'</button>').join('')+'<button type="button" class="chip" data-act="accNewE" data-k="'+kind+'">'+add+'</button></div></div>';
     }
   }
-  const t0=today(),y1=dstr(dayAdd(parseD(t0),-1)),more=!!(E.moreOpen||(document.querySelector('#eform details.more')||{}).open);E.moreOpen=more;
-  body+='<div class="drow"><div class="chips">'+[[t0,'Today'],[y1,'Yesterday']].map(x=>'<button type="button" class="chip" data-act="eDay" data-d="'+x[0]+'" aria-pressed="'+(E.date===x[0])+'">'+x[1]+'</button>').join('')+'<button type="button" class="chip" data-act="eMore" aria-pressed="'+(E.date!==t0&&E.date!==y1)+'">'+(E.date!==t0&&E.date!==y1?esc(E.date):'Other date')+'</button></div></div>'+
+  const other=E.date!==t0&&E.date!==y1,showDate=other||E.pickDate;
+  b+='<div class="fld"><span>Date</span><div class="chips wrapc">'+[[t0,'Today'],[y1,'Yesterday']].map(x=>'<button type="button" class="chip" data-act="eDay" data-d="'+x[0]+'" aria-pressed="'+(E.date===x[0])+'">'+x[1]+'</button>').join('')+'<button type="button" class="chip" data-act="eMore" aria-pressed="'+showDate+'">Pick date</button></div></div>'+
+   (showDate?'<input id="e-date" class="noteline" type="date" value="'+esc(E.date)+'" aria-label="Date">':'');
+  if(ty==='expense')b+='<label class="fld"><span>Split between</span><input id="e-split" type="number" min="1" max="50" step="1" inputmode="numeric" value="'+esc(E.split)+'"></label>';
+  b+=repeatField();
+  b+='<div class="acts"><button type="button" class="btn" data-act="ePanelDone">Done</button></div>';
+  showSheet('<form id="eform" novalidate><div class="ecol">'+b+'</div></form>');
+}
+function drawEntry(focus){
+  if(E.panel)return drawEntryPanel();
+  const ty=E.type,isT=ty==='transfer';
+  let body='<div class="ehero t-'+ty+'"><div class="seg" role="group" aria-label="Entry type">'+[['expense','Expense'],['income','Income'],['transfer','Transfer']].map(x=>'<button type="button" data-act="etype" data-t="'+x[0]+'" aria-pressed="'+(ty===x[0])+'">'+x[1]+'</button>').join('')+'</div></div>'+
+   '<div class="eamt"><div class="amtbox"><span>₹</span><input id="e-amt" class="num" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0" value="'+esc(E.amount)+'" aria-label="Amount in rupees"></div>'+(!E.id?'<button type="button" class="micbtn" data-act="voice" aria-label="Add by voice"><span class="ring"></span>'+MIC+'<b>Tap to speak</b></button>':'')+'</div>';
+  const ctile=c=>'<button type="button" class="ct" data-act="pickCat" data-n="'+esc(c.n)+'" aria-pressed="'+(E.cat===c.n)+'"><span class="ic" style="--c:'+esc(c.c)+'">'+esc(c.e)+'</span><span>'+esc(c.n)+'</span></button>';
+  if(!isT){
+    const list=cats().filter(c=>c.t===ty),big=list.length>8;let show=list;
+    if(big&&!E.allCats){show=list.slice(0,7);const sel=list.find(c=>c.n===E.cat);if(sel&&!show.includes(sel))show[6]=sel}
+    body+='<div class="cgrid" role="group" aria-label="Category">'+show.map(ctile).join('')+
+      (big&&!E.allCats?'<button type="button" class="ct more" data-act="eCats"><b>•••</b><span>All</span></button>':'<button type="button" class="ct new" data-act="catNewE"><b>＋</b><span>New</span></button>')+'</div>';
+  }
+  const ml=!isT?methodsFor(ty):[],m=ml.find(x=>x[0]===E.method)||ml[0];
+  let sum;
+  if(isT){const f=accs().find(a=>a.id===E.acc),t=accs().find(a=>a.id===E.to);sum=(f?esc(f.n):'Choose accounts')+' → '+(t?esc(t.n):'…')+' · '+esc(dayLabel(E.date))}
+  else{const a=accs().find(x=>x.id===E.acc);sum=esc(m[0])+(a&&m[2]!=='cash'?' · '+esc(a.n):'')+' · '+esc(dayLabel(E.date))}
+  if(isT&&accs().length<2)body+='<p class="muted small">Transfers need two accounts. <button type="button" class="link inl" data-act="accNewE" data-k="bank">Add an account</button></p>';
+  body+='<button type="button" class="sumrow" data-act="ePanel"><span>'+sum+'</span><b>Change</b></button>'+
    '<input id="e-note" class="noteline" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="'+(isT?'Add a note: card bill, ATM...':'Add a note: dinner, petrol, rent...')+'" aria-label="Note" value="'+esc(E.note)+'">'+
-   '<details class="more"'+(more?' open':'')+'><summary>More options</summary><div style="display:grid;gap:12px;padding-top:10px"><div class="two"><label class="fld"><span>Date</span><input id="e-date" type="date" value="'+esc(E.date)+'"></label>'+(ty==='expense'?'<label class="fld"><span>Split between</span><input id="e-split" type="number" min="1" max="50" step="1" inputmode="numeric" value="'+esc(E.split)+'"></label>':'<span></span>')+'</div>'+repeatField()+'</div></details>'+
    '<p id="e-hint" class="muted small" hidden></p><p id="e-err" class="err" role="alert"'+(E.err?'':' hidden')+'>'+esc(E.err)+'</p>'+
    (isT?'<p class="muted small">Transfers move money between your accounts and are not counted as spending or income. Use one for credit card bill payments.</p>':'')+
    '<div class="acts">'+(E.id?'<button type="button" class="btn danger" id="e-del" data-act="delEntry">Delete</button>':'')+'<button type="submit" class="btn">'+(E.id?'Save changes':'Save')+'</button>'+(E.id?'':'<button type="submit" class="btn sec" id="e-more">Save and add another</button>')+'</div>';
-  showSheet('<form id="eform" novalidate>'+'<div style="display:grid;gap:16px;grid-template-columns:minmax(0,1fr)">'+head(E.id?'Edit entry':'New entry')+body+'</div></form>');
+  showSheet('<form id="eform" novalidate><div class="ecol">'+head(E.id?'Edit entry':'New entry')+body+'</div></form>');
   if(focus&&!E.amount)setTimeout(()=>{const x=$('e-amt');if(x)x.focus({preventScroll:true})},120);
   hint();
 }
@@ -1216,7 +1237,10 @@ document.addEventListener('click',e=>{
     case 'remIcs':try{downloadFile('spends-reminders.ics',remIcs(),'text/calendar;charset=utf-8');toast('Open the file to add it to your calendar')}catch(x){toast('Could not create the file')}break;
     case 'kp':kpress(d.k);break;
     case 'eDay':syncE();E.date=d.d;drawEntry(false);break;
-    case 'eMore':syncE();E.moreOpen=true;drawEntry(false);setTimeout(()=>{const x=$('e-date');if(x)x.scrollIntoView({block:'center'})},30);break;
+    case 'eMore':syncE();E.pickDate=true;drawEntry(false);setTimeout(()=>{const x=$('e-date');if(x)x.focus()},30);break;
+    case 'ePanel':syncE();E.panel=true;drawEntry(false);break;
+    case 'ePanelDone':syncE();E.panel=false;E.pickDate=false;if(!/^\d{4}-\d{2}-\d{2}$/.test(E.date))E.date=today();drawEntry(false);break;
+    case 'eCats':syncE();E.allCats=true;drawEntry(false);break;
     case 'voice':voiceStart();break;
     case 'voiceOk':try{localStorage.setItem('spends.voice','1')}catch(x){}drawEntry(false);voiceListen();break;
     case 'voiceBack':drawEntry(false);break;
