@@ -452,7 +452,7 @@ function prevMonth(){const p=ym.split('-').map(Number);const d=new Date(p[0],p[1
 const monthLabel=()=>{const p=ym.split('-').map(Number);return new Date(p[0],p[1]-1,1).toLocaleDateString('en-IN',{month:'short',year:'numeric'})};
 
 /* ---------- mascot, scenes, helpers ---------- */
-const VERSION='3.0.0',BUILD='21 Dec 2026 · r15',FEEDBACK_EMAIL='';
+const VERSION='3.0.0',BUILD='21 Dec 2026 · r17',FEEDBACK_EMAIL='';
 const CAMEL='#d3a468';
 const dunePath=col=>'<ellipse cx="32" cy="43" rx="23" ry="17" fill="'+col+'"/><circle cx="32" cy="24" r="11.5" fill="'+col+'"/><rect x="17" y="53" width="9" height="7" rx="3.5" fill="'+col+'"/><rect x="38" y="53" width="9" height="7" rx="3.5" fill="'+col+'"/><g class="eyes"><circle cx="24" cy="41" r="2.7" fill="#14203f"/><circle cx="40" cy="41" r="2.7" fill="#14203f"/></g><path d="M27 47.5q5 4.5 10 0" fill="none" stroke="#14203f" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="19" cy="46" rx="3" ry="2" fill="#e58f6b" opacity=".55"/><ellipse cx="45" cy="46" rx="3" ry="2" fill="#e58f6b" opacity=".55"/>';
 const mascot=(sz,col)=>'<svg class="dune" width="'+sz+'" height="'+sz+'" viewBox="0 0 64 64" aria-hidden="true">'+dunePath(col||CAMEL)+'</svg>';
@@ -1024,8 +1024,8 @@ function drawEntry(focus){
    '<div class="eamt"><div class="amtbox"><span>₹</span><input id="e-amt" class="num" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0" value="'+esc(E.amount)+'" aria-label="Amount in rupees"></div>'+(!E.id?'<button type="button" class="micbtn" data-act="voice" aria-label="Add by voice"><span class="ring"></span>'+MIC+'<b>Tap to speak</b></button>':'')+'</div>';
   const ctile=c=>'<button type="button" class="ct" data-act="pickCat" data-n="'+esc(c.n)+'" aria-pressed="'+(E.cat===c.n)+'"><span class="ic" style="--c:'+esc(c.c)+'">'+esc(c.e)+'</span><span>'+esc(c.n)+'</span></button>';
   if(!isT){
-    const list=cats().filter(c=>c.t===ty),big=list.length>8;let show=list;
-    if(big&&!E.allCats){show=list.slice(0,7);const sel=list.find(c=>c.n===E.cat);if(sel&&!show.includes(sel))show[6]=sel}
+    const list=cats().filter(c=>c.t===ty),full=window.innerWidth<640&&(screen.height||800)>=700,cap=full?11:7,big=list.length>cap+1;let show=list;
+    if(big&&!E.allCats){show=list.slice(0,cap);const sel=list.find(c=>c.n===E.cat);if(sel&&!show.includes(sel))show[cap-1]=sel}
     body+='<div class="cgrid" role="group" aria-label="Category">'+show.map(ctile).join('')+
       (big&&!E.allCats?'<button type="button" class="ct more" data-act="eCats"><b>•••</b><span>All</span></button>':'<button type="button" class="ct new" data-act="catNewE"><b>＋</b><span>New</span></button>')+'</div>';
   }
