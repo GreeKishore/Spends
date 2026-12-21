@@ -984,7 +984,7 @@ function drawEntry(focus){
   const ty=E.type,isT=ty==='transfer';
   const chips=(key)=>'<div class="chips" data-key="'+key+'">'+accs().map(a=>'<button type="button" class="chip" data-act="pickAcc" data-key="'+key+'" data-id="'+esc(a.id)+'" aria-pressed="'+(E[key]===a.id)+'">'+(KINDS[a.k]||KINDS.other)[1]+' '+esc(a.n)+'</button>').join('')+'</div>';
   let body='<div class="seg" role="group" aria-label="Entry type">'+[['expense','Expense'],['income','Income'],['transfer','Transfer']].map(x=>'<button type="button" data-act="etype" data-t="'+x[0]+'" aria-pressed="'+(ty===x[0])+'">'+x[1]+'</button>').join('')+'</div>'+
-   '<div class="amtbox"><span>₹</span><input id="e-amt" class="num" inputmode="none" autocomplete="off" placeholder="0" value="'+esc(E.amount)+'" aria-label="Amount in rupees">'+(SR&&!E.id?'<button type="button" class="micbtn" data-act="voice" aria-label="Add by voice"><span class="ring"></span>'+MIC+'</button>':'')+'</div>';
+   '<div class="amtbox"><span>₹</span><input id="e-amt" class="num" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0" value="'+esc(E.amount)+'" aria-label="Amount in rupees">'+(SR&&!E.id?'<button type="button" class="micbtn" data-act="voice" aria-label="Add by voice"><span class="ring"></span>'+MIC+'</button>':'')+'</div>';
   if(!isT)body+='<div class="crow" role="group" aria-label="Category">'+cats().filter(c=>c.t===ty).map(c=>'<button type="button" class="ct" data-act="pickCat" data-n="'+esc(c.n)+'" aria-pressed="'+(E.cat===c.n)+'"><span class="ic" style="--c:'+esc(c.c)+'">'+esc(c.e)+'</span><span>'+esc(c.n)+'</span></button>').join('')+'<button type="button" class="ct new" data-act="catNewE"><b>＋</b><span>New</span></button></div>';
   if(isT){
     if(accs().length>1)body+='<div class="fld"><span>From</span>'+chips('acc')+'</div><div class="fld"><span>To</span>'+chips('to')+'</div>';
@@ -1003,9 +1003,9 @@ function drawEntry(focus){
    '<details class="more"'+(more?' open':'')+'><summary>More options</summary><div style="display:grid;gap:12px;padding-top:10px"><div class="two"><label class="fld"><span>Date</span><input id="e-date" type="date" value="'+esc(E.date)+'"></label>'+(ty==='expense'?'<label class="fld"><span>Split between</span><input id="e-split" type="number" min="1" max="50" step="1" inputmode="numeric" value="'+esc(E.split)+'"></label>':'<span></span>')+'</div>'+repeatField()+'</div></details>'+
    '<p id="e-hint" class="muted small" hidden></p><p id="e-err" class="err" role="alert"'+(E.err?'':' hidden')+'>'+esc(E.err)+'</p>'+
    (isT?'<p class="muted small">Transfers move money between your accounts and are not counted as spending or income. Use one for credit card bill payments.</p>':'')+
-   '<div class="kp" role="group" aria-label="Amount keypad">'+['1','2','3','⌫','4','5','6','+','7','8','9','.','00','0','C'].map(k=>'<button type="button" class="'+(k==='C'?'kc':'')+(/[⌫+.]/.test(k)?' ko':'')+'" data-act="kp" data-k="'+k+'" aria-label="'+(k==='⌫'?'Delete':k==='C'?'Clear':k==='+'?'Add another amount':k)+'">'+k+'</button>').join('')+'</div>'+
    '<div class="acts">'+(E.id?'<button type="button" class="btn danger" id="e-del" data-act="delEntry">Delete</button>':'')+'<button type="submit" class="btn">'+(E.id?'Save changes':'Save')+'</button>'+(E.id?'':'<button type="submit" class="btn sec" id="e-more">Save and add another</button>')+'</div>';
   showSheet('<form id="eform" novalidate>'+'<div style="display:grid;gap:16px">'+head(E.id?'Edit entry':'New entry')+body+'</div></form>');
+  if(focus&&!E.amount)setTimeout(()=>{const x=$('e-amt');if(x)x.focus({preventScroll:true})},120);
   hint();
 }
 function hint(){
@@ -1559,6 +1559,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;
 window.addEventListener('appinstalled',()=>{deferred=null;if(view==='more')render()});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 icons();
+if(window.visualViewport){const vv=()=>document.documentElement.style.setProperty('--vvh',Math.round(window.visualViewport.height)+'px');window.visualViewport.addEventListener('resize',vv);vv()}
 setInterval(remTick,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)remTick()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&WS)closeWelcome()});
 if(hasCrypto&&window.PublicKeyCredential&&PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable)PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(v=>{devOK=!!v;if(unlocked&&view==='more')render()}).catch(()=>{});

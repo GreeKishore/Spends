@@ -1,4 +1,4 @@
-const V = 'spends-v8';
+const V = 'spends-v9';
 const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'privacy.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
