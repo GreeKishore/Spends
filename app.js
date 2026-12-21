@@ -343,7 +343,7 @@ function lockNow(){
 }
 function resetAll(skipConfirm){
   if(!skipConfirm&&!confirm('This permanently erases all Spends data on this phone. If you have a backup you can restore it afterwards. Continue?'))return;
-  ['spends.v1','spends.lock','spends.lastBy','spends.lastMethod','spends.wel','spends.bn','spends.fired','spends.qdecl'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+  ['spends.v1','spends.lock','spends.lastBy','spends.lastMethod','spends.wel','spends.bn','spends.fired','spends.qdecl','spends.voice'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
   try{indexedDB.deleteDatabase('spends-dk');indexedDB.deleteDatabase('spends-rem')}catch(e){}
   ready=false;location.reload();
 }
@@ -452,7 +452,7 @@ function prevMonth(){const p=ym.split('-').map(Number);const d=new Date(p[0],p[1
 const monthLabel=()=>{const p=ym.split('-').map(Number);return new Date(p[0],p[1]-1,1).toLocaleDateString('en-IN',{month:'short',year:'numeric'})};
 
 /* ---------- mascot, scenes, helpers ---------- */
-const VERSION='2.0.0',BUILD='20 Dec 2026',FEEDBACK_EMAIL='';
+const VERSION='3.0.0',BUILD='21 Dec 2026',FEEDBACK_EMAIL='';
 const CAMEL='#d3a468';
 const dunePath=col=>'<ellipse cx="32" cy="43" rx="23" ry="17" fill="'+col+'"/><circle cx="32" cy="24" r="11.5" fill="'+col+'"/><rect x="17" y="53" width="9" height="7" rx="3.5" fill="'+col+'"/><rect x="38" y="53" width="9" height="7" rx="3.5" fill="'+col+'"/><g class="eyes"><circle cx="24" cy="41" r="2.7" fill="#14203f"/><circle cx="40" cy="41" r="2.7" fill="#14203f"/></g><path d="M27 47.5q5 4.5 10 0" fill="none" stroke="#14203f" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="19" cy="46" rx="3" ry="2" fill="#e58f6b" opacity=".55"/><ellipse cx="45" cy="46" rx="3" ry="2" fill="#e58f6b" opacity=".55"/>';
 const mascot=(sz,col)=>'<svg class="dune" width="'+sz+'" height="'+sz+'" viewBox="0 0 64 64" aria-hidden="true">'+dunePath(col||CAMEL)+'</svg>';
@@ -984,8 +984,8 @@ function drawEntry(focus){
   const ty=E.type,isT=ty==='transfer';
   const chips=(key)=>'<div class="chips" data-key="'+key+'">'+accs().map(a=>'<button type="button" class="chip" data-act="pickAcc" data-key="'+key+'" data-id="'+esc(a.id)+'" aria-pressed="'+(E[key]===a.id)+'">'+(KINDS[a.k]||KINDS.other)[1]+' '+esc(a.n)+'</button>').join('')+'</div>';
   let body='<div class="seg" role="group" aria-label="Entry type">'+[['expense','Expense'],['income','Income'],['transfer','Transfer']].map(x=>'<button type="button" data-act="etype" data-t="'+x[0]+'" aria-pressed="'+(ty===x[0])+'">'+x[1]+'</button>').join('')+'</div>'+
-   '<div class="amtbox"><span>₹</span><input id="e-amt" class="num" inputmode="decimal" autocomplete="off" placeholder="0" value="'+esc(E.amount)+'" aria-label="Amount in rupees"></div>';
-  if(!isT)body+='<div class="cgrid" role="group" aria-label="Category">'+cats().filter(c=>c.t===ty).map(c=>'<button type="button" class="ct" data-act="pickCat" data-n="'+esc(c.n)+'" aria-pressed="'+(E.cat===c.n)+'"><span class="ic" style="--c:'+esc(c.c)+'">'+esc(c.e)+'</span><span>'+esc(c.n)+'</span></button>').join('')+'<button type="button" class="ct new" data-act="catNewE"><b>＋</b><span>New</span></button></div>';
+   '<div class="amtbox"><span>₹</span><input id="e-amt" class="num" inputmode="none" autocomplete="off" placeholder="0" value="'+esc(E.amount)+'" aria-label="Amount in rupees">'+(SR&&!E.id?'<button type="button" class="micbtn" data-act="voice" aria-label="Add by voice"><span class="ring"></span>'+MIC+'</button>':'')+'</div>';
+  if(!isT)body+='<div class="crow" role="group" aria-label="Category">'+cats().filter(c=>c.t===ty).map(c=>'<button type="button" class="ct" data-act="pickCat" data-n="'+esc(c.n)+'" aria-pressed="'+(E.cat===c.n)+'"><span class="ic" style="--c:'+esc(c.c)+'">'+esc(c.e)+'</span><span>'+esc(c.n)+'</span></button>').join('')+'<button type="button" class="ct new" data-act="catNewE"><b>＋</b><span>New</span></button></div>';
   if(isT){
     if(accs().length>1)body+='<div class="fld"><span>From</span>'+chips('acc')+'</div><div class="fld"><span>To</span>'+chips('to')+'</div>';
     else body+='<div class="fld"><span>Accounts</span><div class="chips"><button type="button" class="chip" data-act="accNewE" data-k="bank">＋ Add an account</button></div></div><p class="muted small">Transfers need two accounts.</p>';
@@ -997,19 +997,21 @@ function drawEntry(focus){
       body+='<div class="fld"><span>'+lab+'</span><div class="chips">'+accs().filter(a=>a.k===kind).map(a=>'<button type="button" class="chip" data-act="pickAcc" data-key="acc" data-id="'+esc(a.id)+'" aria-pressed="'+(E.acc===a.id)+'">'+esc(a.n)+(a.last4?' ••'+esc(a.last4):'')+'</button>').join('')+'<button type="button" class="chip" data-act="accNewE" data-k="'+kind+'">'+add+'</button></div></div>';
     }
   }
-  body+='<div class="two"><label class="fld"><span>Date</span><input id="e-date" type="date" value="'+esc(E.date)+'"></label>'+(ty==='expense'?'<label class="fld"><span>Split between</span><input id="e-split" type="number" min="1" max="50" step="1" inputmode="numeric" value="'+esc(E.split)+'"></label>':'<span></span>')+'</div>'+
-   '<label class="fld"><span>Note</span><input id="e-note" type="text" maxlength="80" autocomplete="off" placeholder="'+(isT?'Card bill, ATM withdrawal...':'Dinner, petrol, rent...')+'" value="'+esc(E.note)+'"></label>'+repeatField()+
+  const t0=today(),y1=dstr(dayAdd(parseD(t0),-1)),more=!!(E.moreOpen||(document.querySelector('#eform details.more')||{}).open);E.moreOpen=more;
+  body+='<div class="drow"><div class="chips">'+[[t0,'Today'],[y1,'Yesterday']].map(x=>'<button type="button" class="chip" data-act="eDay" data-d="'+x[0]+'" aria-pressed="'+(E.date===x[0])+'">'+x[1]+'</button>').join('')+'<button type="button" class="chip" data-act="eMore" aria-pressed="'+(E.date!==t0&&E.date!==y1)+'">'+(E.date!==t0&&E.date!==y1?esc(E.date):'Other date')+'</button></div></div>'+
+   '<input id="e-note" class="noteline" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="'+(isT?'Add a note: card bill, ATM...':'Add a note: dinner, petrol, rent...')+'" aria-label="Note" value="'+esc(E.note)+'">'+
+   '<details class="more"'+(more?' open':'')+'><summary>More options</summary><div style="display:grid;gap:12px;padding-top:10px"><div class="two"><label class="fld"><span>Date</span><input id="e-date" type="date" value="'+esc(E.date)+'"></label>'+(ty==='expense'?'<label class="fld"><span>Split between</span><input id="e-split" type="number" min="1" max="50" step="1" inputmode="numeric" value="'+esc(E.split)+'"></label>':'<span></span>')+'</div>'+repeatField()+'</div></details>'+
    '<p id="e-hint" class="muted small" hidden></p><p id="e-err" class="err" role="alert"'+(E.err?'':' hidden')+'>'+esc(E.err)+'</p>'+
    (isT?'<p class="muted small">Transfers move money between your accounts and are not counted as spending or income. Use one for credit card bill payments.</p>':'')+
+   '<div class="kp" role="group" aria-label="Amount keypad">'+['1','2','3','⌫','4','5','6','+','7','8','9','.','00','0','C'].map(k=>'<button type="button" class="'+(k==='C'?'kc':'')+(/[⌫+.]/.test(k)?' ko':'')+'" data-act="kp" data-k="'+k+'" aria-label="'+(k==='⌫'?'Delete':k==='C'?'Clear':k==='+'?'Add another amount':k)+'">'+k+'</button>').join('')+'</div>'+
    '<div class="acts">'+(E.id?'<button type="button" class="btn danger" id="e-del" data-act="delEntry">Delete</button>':'')+'<button type="submit" class="btn">'+(E.id?'Save changes':'Save')+'</button>'+(E.id?'':'<button type="submit" class="btn sec" id="e-more">Save and add another</button>')+'</div>';
   showSheet('<form id="eform" novalidate>'+'<div style="display:grid;gap:16px">'+head(E.id?'Edit entry':'New entry')+body+'</div></form>');
   hint();
-  if(focus)setTimeout(()=>{const a=$('e-amt');if(a)a.focus()},30);
 }
 function hint(){
   const h=$('e-hint');if(!h)return;
   const tot=parseAmt($('e-amt').value),n=Math.max(1,parseInt(($('e-split')||{}).value)||1);
-  if(E.type==='expense'&&n>1&&tot>0){h.hidden=false;h.textContent='Your share is '+money(Math.round(tot/n*100)/100)+' of '+money(tot)+'. Only your share is counted.'}else h.hidden=true;
+  if(/\+/.test($('e-amt').value)&&tot>0&&!(E.type==='expense'&&n>1)){h.hidden=false;h.textContent='Adds up to '+money(tot)}else if(E.type==='expense'&&n>1&&tot>0){h.hidden=false;h.textContent='Your share is '+money(Math.round(tot/n*100)/100)+' of '+money(tot)+'. Only your share is counted.'}else h.hidden=true;
 }
 function submitEntry(e){
   e.preventDefault();syncE();
@@ -1194,6 +1196,14 @@ document.addEventListener('click',e=>{
     case 'remDel':if(arm('rd'+d.id,el)){settings.rem=remList().filter(x=>x.id!==d.id);saveSettings();syncRemSW();openRem();render()}break;
     case 'remPerm':try{Notification.requestPermission().then(()=>{openRem();syncRemSW()})}catch(x){toast('Notifications are not available here')}break;
     case 'remIcs':try{downloadFile('spends-reminders.ics',remIcs(),'text/calendar;charset=utf-8');toast('Open the file to add it to your calendar')}catch(x){toast('Could not create the file')}break;
+    case 'kp':kpress(d.k);break;
+    case 'eDay':syncE();E.date=d.d;drawEntry(false);break;
+    case 'eMore':syncE();E.moreOpen=true;drawEntry(false);setTimeout(()=>{const x=$('e-date');if(x)x.scrollIntoView({block:'center'})},30);break;
+    case 'voice':voiceStart();break;
+    case 'voiceOk':try{localStorage.setItem('spends.voice','1')}catch(x){}drawEntry(false);voiceListen();break;
+    case 'voiceBack':drawEntry(false);break;
+    case 'voiceDrop':VR.splice(+d.i,1);drawVoiceReview();break;
+    case 'voiceSave':voiceSave();break;
     case 'quick':unlockQuick();break;
     case 'qoffYes':enableQuick(offerPw).then(r=>{if(r==='ok'){closeSheet();render();toast('Quick sign-in is on')}}).catch(()=>{const x=$('q-err');if(x){x.textContent='Could not set up phone lock. Make sure a fingerprint or screen lock is set on this device.';x.hidden=false}});break;
     case 'qoffNo':try{localStorage.setItem('spends.qdecl','1')}catch(x){}closeSheet();break;
@@ -1409,6 +1419,103 @@ window.addEventListener('popstate',()=>{
   if(unlocked&&view!=='home'){setView('home');return stay()}
   exitArmed=true;toast('Press back again to exit');clearTimeout(exitT);exitT=setTimeout(()=>{exitArmed=false;ensureGuard()},2200);
 });
+
+const MIC='<svg class="mic" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+/* ---------- quick keypad, day chips, voice ---------- */
+function kpress(k){
+  const a=$('e-amt');if(!a)return;let v=a.value;
+  if(k==='⌫')v=v.slice(0,-1);else if(k==='C')v='';
+  else if(k==='+'){if(v&&!/[+.]$/.test(v))v+='+'}
+  else if(k==='.'){const l=v.split('+').pop();if(!l.includes('.'))v+=l===''?'0.':'.'}
+  else{const l=v.split('+').pop();if((k==='00'&&l==='')||/\.\d{2}$/.test(l)||v.length>=14)return;v+=k}
+  a.value=v;E.amount=v;hint();
+}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let REC=null;
+const NUMW={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,twenty:20,thirty:30,forty:40,fifty:50,hundred:100};
+const CATKEYS={food:/lunch|dinner|breakfast|tea|coffee|snack|restaurant|zomato|swiggy|biryani|meal|food|dining|juice|chai/,groceries:/grocer|vegetable|fruit|milk|bigbasket|blinkit|zepto|supermarket/,transport:/auto|cab|uber|ola|bus|metro|train|ticket|taxi|rapido|transport/,fuel:/petrol|diesel|fuel|gas\b/,rent:/rent|bill|electricity|wifi|recharge|water|broadband|emi/,shopping:/shopping|clothes|shirt|shoes|amazon|flipkart|myntra/,health:/medicine|doctor|pharmacy|hospital|health|clinic/,entertainment:/movie|netflix|game|entertainment|concert|spotify/};
+function spokenAmount(seg){
+  const m=/(?:₹|rs\.?|rupees?)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|hundred)?/.exec(seg);
+  if(m){let n=parseFloat(m[1].replace(/,/g,''));if(m[2]==='k'||m[2]==='thousand')n*=1000;else if(m[2]==='hundred')n*=100;return {n:n,at:m.index,len:m[0].length}}
+  const w=/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty)(?:\s+(hundred))?\b/.exec(seg);
+  if(w){let n=NUMW[w[1]];if(w[2])n*=100;return {n:n,at:w.index,len:w[0].length}}
+  return null;
+}
+function parseSpoken(text){
+  const t=String(text||'').toLowerCase().replace(/\s+/g,' ').trim();if(!t)return [];
+  let parts=t.split(/\b(?:and then|then|and|plus|also)\b|[,;]/).map(x=>x.trim()).filter(Boolean),segs=[];
+  parts.forEach(p=>{if(spokenAmount(p)||!segs.length)segs.push(p);else segs[segs.length-1]+=' '+p});
+  const out=[];
+  segs.forEach(sg=>{
+    const am=spokenAmount(sg);if(!am||!(am.n>0)||am.n>1e9)return;
+    const income=/\b(received|salary|income|credited|got paid|earned|refund)\b/.test(sg),ty=income?'income':'expense',cl=cats().filter(c=>c.t===ty);
+    let cat='';
+    for(const c of cl){if(sg.indexOf(c.n.toLowerCase())>=0){cat=c.n;break}}
+    if(!cat)for(const c of cl){const ws=c.n.toLowerCase().split(/[^a-z]+/).filter(w=>w.length>3);if(ws.some(w=>sg.indexOf(w)>=0)){cat=c.n;break}}
+    if(!cat)for(const k in CATKEYS){if(CATKEYS[k].test(sg)){const c=cl.find(x=>x.n.toLowerCase().indexOf(k)===0);if(c){cat=c.n;break}}}
+    let method='';
+    if(/upi|gpay|google pay|phonepe|paytm|bhim/.test(sg))method='UPI';else if(/credit card|\bcc\b/.test(sg))method='Credit card';else if(/debit card/.test(sg))method='Debit card';else if(/cash/.test(sg))method='Cash';else if(/net banking/.test(sg))method='Net banking';else if(/wallet/.test(sg))method='Wallet';
+    let date=today();if(/day before yesterday/.test(sg))date=dstr(dayAdd(new Date(),-2));else if(/yesterday/.test(sg))date=dstr(dayAdd(new Date(),-1));
+    let note=(sg.slice(0,am.at)+' '+sg.slice(am.at+am.len)).replace(/\b(day before yesterday|yesterday|today|spent|spend|paid|pay|paying|received|rupees?|rs|on|for|using|via|by|with|through|from|in|the|a|my|upi|gpay|google pay|phonepe|paytm|bhim|credit card|debit card|cash|net banking|wallet|i|got)\b/g,' ').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+    note=note?note.charAt(0).toUpperCase()+note.slice(1,80):'';
+    out.push({type:ty,amount:Math.round(am.n*100)/100,cat:cat,method:method,date:date,note:note});
+  });
+  return out.slice(0,10);
+}
+function voiceStart(){
+  if(!SR){toast('Voice input is not supported in this browser');return}
+  let ok=false;try{ok=localStorage.getItem('spends.voice')==='1'}catch(e){}
+  if(!ok){
+    syncE();
+    showSheet('<div style="display:grid;gap:14px">'+head('Add by voice','voiceBack')+'<div class="qi voiceic">'+MIC+'</div><p class="small">Say things like <b>“250 on lunch by UPI”</b> or <b>“tea 20, auto 60 and petrol 500”</b>. You will check everything before it is saved.</p><div class="card remnote"><b>One thing to know</b><p class="muted small">Your browser turns speech into text. In Chrome, the audio is sent to Google for that. Spends does not record, keep or send it anywhere itself. Everything else still stays on this phone. Prefer not to? Skip voice and type instead.</p></div><div class="acts"><button type="button" class="btn" data-act="voiceOk">Allow and listen</button><button type="button" class="btn sec" data-act="voiceBack">Not now</button></div></div>');
+    return;
+  }
+  voiceListen();
+}
+function voiceListen(){
+  if(REC){try{REC.stop()}catch(e){}return}
+  if(!E||!$('eform'))drawEntry(false);
+  syncE();
+  const r=new SR();r.lang='en-IN';r.interimResults=true;r.maxAlternatives=1;r.continuous=false;let final='',interim='';
+  const h=()=>$('e-hint'),mic=()=>document.querySelector('.micbtn');
+  r.onstart=()=>{if(mic())mic().classList.add('on');if(h()){h().hidden=false;h().textContent='Listening… say what you spent.'}};
+  r.onresult=ev=>{interim='';for(let i=ev.resultIndex;i<ev.results.length;i++){const x=ev.results[i][0].transcript;if(ev.results[i].isFinal)final+=x+' ';else interim+=x}if(h()){h().hidden=false;h().textContent='“'+(final+interim).trim()+'”'}};
+  r.onerror=ev=>{const m={'not-allowed':'Microphone is blocked. Allow it in your browser settings.','service-not-allowed':'Microphone is blocked. Allow it in your browser settings.','no-speech':'I did not hear anything. Try again.','network':'Voice needs an internet connection.','audio-capture':'No microphone found.'}[ev.error];if(m)toast(m)};
+  r.onend=()=>{REC=null;if(mic())mic().classList.remove('on');const txt=(final||interim).trim();if(txt)voiceApply(txt);else if(h())h().hidden=true};
+  REC=r;try{r.start()}catch(e){REC=null;toast('Could not start the microphone')}
+}
+function voiceApply(txt){
+  const items=parseSpoken(txt);
+  if(!items.length){if($('e-hint')){$('e-hint').hidden=false;$('e-hint').textContent='Heard “'+txt+'”. I could not find an amount. Try “250 on lunch”.'}return}
+  if(items.length===1&&E&&$('eform')&&!E.id){
+    const it=items[0];syncE();
+    if(it.type!==E.type){E.type=it.type;E.cat=firstCat(it.type);const ms=methodsFor(it.type);E.method=ms.some(m=>m[0]===E.method)?E.method:ms[0][0]}
+    E.amount=String(it.amount);if(it.cat)E.cat=it.cat;
+    if(it.method&&methodsFor(E.type).some(m=>m[0]===it.method)){E.method=it.method;E.acc=defAcc(E.method)}
+    E.date=it.date;if(it.note)E.note=it.note;E.err='';drawEntry(false);
+    const hh=$('e-hint');if(hh){hh.hidden=false;hh.textContent='Heard “'+txt+'”. Check it, then save.'}
+    return;
+  }
+  openVoiceReview(items,txt);
+}
+let VR=[];
+function openVoiceReview(items,txt){
+  VR=items.map(i=>Object.assign({},i,{cat:i.cat||firstCat(i.type),method:i.method||(methodsFor(i.type).some(m=>m[0]===lastMethod)?lastMethod:methodsFor(i.type)[0][0])}));
+  drawVoiceReview(txt);
+}
+function drawVoiceReview(txt){
+  showSheet('<div style="display:grid;gap:14px">'+head('Check these','voiceBack')+(txt?'<p class="muted small">Heard: “'+esc(txt)+'”</p>':'')+
+   '<div class="remlist">'+VR.map((it,i)=>'<div class="rem"><span class="rem-t"><b>'+(it.type==='income'?'+ ':'')+money(it.amount)+' · '+esc(it.cat)+'</b><small>'+esc(it.method)+' · '+(it.date===today()?'Today':esc(it.date))+(it.note?' · '+esc(it.note):'')+'</small></span><button type="button" class="xbtn" data-act="voiceDrop" data-i="'+i+'" aria-label="Remove this entry">×</button></div>').join('')+'</div>'+
+   (VR.length?'':'<p class="small">Nothing left to save.</p>')+
+   '<div class="acts"><button type="button" class="btn" data-act="voiceSave"'+(VR.length?'':' disabled')+'>Save '+(VR.length>1?'all '+VR.length:'it')+'</button><button type="button" class="btn sec" data-act="voiceBack">Back</button></div></div>');
+}
+function voiceSave(){
+  VR.forEach(it=>{
+    let acc=defAcc(it.method);if(it.method==='Cash'&&!acc)acc=ensureCash();
+    put({id:newId(),type:it.type,amount:it.amount,total:it.amount,split:1,cat:it.cat,method:it.method,acc:acc||'',date:it.date,note:it.note||'',created:Date.now()});
+  });
+  const n=VR.length;VR=[];closeSheet();render();toast(n+(n>1?' entries saved':' entry saved'));
+}
 
 /* ---------- samples and export ---------- */
 function addSamples(){
