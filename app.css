@@ -456,3 +456,36 @@ h1{font-family:var(--display);font-weight:600}
 @keyframes shackle{0%{transform:translateY(-8px)}100%{transform:none}}
 
 .wl-h,.wl-p,.wl-quote{position:relative;z-index:1}
+
+/* ---- v3.0: quick entry ---- */
+.crow{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0;scroll-snap-type:x proximity}
+.crow .ct{flex:0 0 auto;display:flex;flex-direction:row;align-items:center;gap:8px;min-height:0;height:46px;padding:0 14px 0 6px;border-radius:999px;font-size:14px;scroll-snap-align:start;white-space:nowrap}
+.crow .ct .ic{width:32px;height:32px;font-size:17px}
+.crow .ct.new{padding:0 14px}
+.amtbox{position:relative}
+.amtbox input{max-width:230px}
+.micbtn{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--accent) 60%,transparent);background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);display:grid;place-items:center}
+.micbtn .ring{position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--accent);opacity:0}
+.micbtn.on{background:var(--accent);color:var(--accent-ink)}.micbtn.on .ring{animation:fpring 1.4s ease-out infinite}
+.voiceic .mic{width:56px;height:56px}
+.drow .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.noteline{width:100%;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--surface2);padding:0 14px;font-size:16px;color:var(--ink)}
+details.more{border-top:1px solid var(--line);padding-top:8px}
+details.more summary{cursor:pointer;font-weight:600;color:var(--muted);font-size:14px;min-height:32px;display:flex;align-items:center}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.kp button{height:46px;border-radius:14px;border:1px solid var(--line);background:var(--surface2);font-family:var(--display);font-size:22px;font-weight:600;color:var(--ink)}
+.kp button.ko{background:color-mix(in srgb,var(--accent) 14%,var(--surface2));color:var(--accent)}
+.kp button.kc{grid-column:span 1;font-size:15px;font-family:inherit}
+.kp button:active{transform:scale(.96);background:var(--line)}
+.sheet{gap:12px}
+#eform>div{gap:8px!important}
+#eform .seg button{height:38px}
+#eform .amtbox{padding:0}#eform .amtbox input{height:50px;font-size:42px}#eform .amtbox span{font-size:32px}
+.micbtn{width:46px;height:46px}
+#eform .crow .ct{height:40px}#eform .crow .ct .ic{width:28px;height:28px;font-size:15px}
+#eform .chip{height:36px;font-size:13px}
+#eform .fld{gap:4px}#eform .fld>span{font-size:12px}
+#eform .noteline{height:42px}
+.kp{gap:6px}.kp button{height:40px;font-size:20px}
+#eform .sh-h h2{font-size:20px}#eform .sh-h .xbtn{width:38px;height:38px}
+#eform .btn{min-height:46px;height:46px}

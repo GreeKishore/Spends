@@ -1,4 +1,4 @@
-SPENDS v2 - camel and navy, dark by default
+SPENDS 3.0 - camel on pitch black, quick entry keypad, voice entry, quick sign-in, reminders
 
 ACCOUNT: first launch asks to create an account (name, email or mobile, password) or continue
 without one. The account lives on the phone only: no server, no email check, no sync.
