@@ -30,7 +30,7 @@ const EMOJI=['🍜','🛒','🚇','⛽','🏠','🛍️','💊','🎬','✈️',
 
 /* ---------- state ---------- */
 let tx=[],settings={budget:0,theme:'dark',accent:'#0f9d76'};
-let profName='',view='home',ym=today().slice(0,7),q='',typeF='',accF='',catF='',col=null,dl=null,sync=false;
+let methF='',allT=false,profName='',view='home',ym=today().slice(0,7),q='',typeF='',accF='',catF='',col=null,dl=null,sync=false;
 const LS='spends.v1';
 const cats=()=>settings.cats||DEF_CATS;
 const accs=()=>settings.accs||DEF_ACCS;
@@ -793,14 +793,28 @@ function budgetCard(spent){
 function vActivity(){
   const types=[['','All'],['expense','Expenses'],['income','Income'],['transfer','Transfers']];
   const chips='<div class="chips">'+types.map(x=>'<button class="chip" data-act="tf" data-t="'+x[0]+'" aria-pressed="'+(typeF===x[0])+'">'+x[1]+'</button>').join('')+'</div>';
-  const achips='<div class="chips"><button class="chip" data-act="af" data-id="" aria-pressed="'+(accF==='')+'">All accounts</button>'+accs().map(a=>'<button class="chip" data-act="af" data-id="'+esc(a.id)+'" aria-pressed="'+(accF===a.id)+'">'+esc((KINDS[a.k]||KINDS.other)[1])+' '+esc(a.n)+'</button>').join('')+(catF?'<button class="chip" data-act="cf" aria-pressed="true">'+esc(catF)+' ×</button>':'')+'</div>';
-  return '<div class="stack"><input id="search" class="search" type="search" placeholder="Search notes, categories, accounts" aria-label="Search entries" autocomplete="off" value="'+esc(q)+'">'+chips+achips+'<div id="actList"></div></div>';
+  const achips='<div class="chips"><button class="chip" data-act="af" data-id="" aria-pressed="'+(accF==='')+'">All accounts</button>'+accs().map(a=>'<button class="chip" data-act="af" data-id="'+esc(a.id)+'" aria-pressed="'+(accF===a.id)+'">'+esc((KINDS[a.k]||KINDS.other)[1])+' '+esc(a.n)+'</button>').join('')+'</div>';
+  const meths=Array.from(new Set(tx.map(t=>t.method).filter(Boolean))),usedC=Array.from(new Set(tx.map(t=>t.cat).filter(Boolean)));
+  const mchips=meths.length?'<div class="chips" aria-label="Payment method"><button class="chip" data-act="mf" data-m="" aria-pressed="'+(methF==='')+'">Any method</button>'+meths.map(m=>'<button class="chip" data-act="mf" data-m="'+esc(m)+'" aria-pressed="'+(methF===m)+'">'+esc(m)+'</button>').join('')+'</div>':'';
+  const cchips=usedC.length?'<div class="chips" aria-label="Category"><button class="chip" data-act="cf" aria-pressed="'+(catF==='')+'">Any category</button>'+usedC.map(c=>'<button class="chip" data-act="cat2" data-n="'+esc(c)+'" aria-pressed="'+(catF===c)+'">'+esc(c)+'</button>').join('')+'</div>':'';
+  const sc='<div class="chips"><button class="chip" data-act="scope" data-a="0" aria-pressed="'+(!allT)+'">This month</button><button class="chip" data-act="scope" data-a="1" aria-pressed="'+allT+'">All time</button></div>';
+  return '<div class="stack"><input id="search" class="search" type="search" placeholder="Search notes, amounts (>500, 100-300)" aria-label="Search entries" autocomplete="off" value="'+esc(q)+'">'+sc+chips+mchips+cchips+achips+'<div id="actSum" class="muted small actsum"></div><div id="actList"></div></div>';
+}
+function amtTest(s){
+  let m=/^(>=?|<=?)\s*(\d[\d,]*(?:\.\d+)?)$/.exec(s);
+  if(m){const n=parseFloat(m[2].replace(/,/g,''));return m[1]==='>'?a=>a>n:m[1]==='>='?a=>a>=n:m[1]==='<'?a=>a<n:a=>a<=n}
+  m=/^(\d[\d,]*(?:\.\d+)?)\s*(?:-|to)\s*(\d[\d,]*(?:\.\d+)?)$/.exec(s);
+  if(m){const a=parseFloat(m[1].replace(/,/g,'')),b=parseFloat(m[2].replace(/,/g,''));return x=>x>=Math.min(a,b)&&x<=Math.max(a,b)}
+  return null;
 }
 function fillList(){
-  const s=q.trim().toLowerCase();
-  const mt=inMonth();
-  const rows=mt.filter(t=>(!typeF||typeOf(t)===typeF)&&(!accF||t.acc===accF||t.from===accF||t.to===accF)&&(!catF||t.cat===catF)&&(!s||((t.note||'')+' '+(t.cat||'')+' '+(t.acc?accName(t.acc):(t.mode||''))).toLowerCase().includes(s)));
-  $('actList').innerHTML=(rows.length?groupRows(rows):emptyBox(mt.length?'No entries match your filters.':(tx.length?'Nothing logged in this month yet.':'No entries yet. Add your first spend, or explore with sample entries.')))+sampleBar();
+  const s=q.trim().toLowerCase(),at=amtTest(s);
+  const base=allT?tx.slice():inMonth();
+  const rows=base.filter(t=>(!typeF||typeOf(t)===typeF)&&(!accF||t.acc===accF||t.from===accF||t.to===accF)&&(!catF||t.cat===catF)&&(!methF||t.method===methF)&&(!s||(at?at(t.amount):((t.note||'')+' '+(t.cat||'')+' '+(t.method||'')+' '+(t.acc?accName(t.acc):(t.mode||''))+' '+t.amount).toLowerCase().includes(s))));
+  const filt=!!(s||typeF||accF||catF||methF||allT);
+  const sp=sumBy(rows,'expense'),inc=sumBy(rows,'income');
+  $('actSum').innerHTML=rows.length?rows.length+(rows.length>1?' entries':' entry')+(sp?' · '+money(sp)+' spent':'')+(inc?' · '+money(inc)+' income':'')+(filt&&(s||typeF||accF||catF||methF)?' · <button type="button" class="link inl" data-act="clrF">Clear filters</button>':''):'';
+  $('actList').innerHTML=(rows.length?groupRows(rows):emptyBox(base.length?'No entries match your filters.':(tx.length?'Nothing logged in this month yet.':'No entries yet. Add your first spend, or explore with sample entries.')))+sampleBar();
 }
 
 function vAccounts(){
@@ -984,7 +998,7 @@ function drawEntry(focus){
   const ty=E.type,isT=ty==='transfer';
   const chips=(key)=>'<div class="chips" data-key="'+key+'">'+accs().map(a=>'<button type="button" class="chip" data-act="pickAcc" data-key="'+key+'" data-id="'+esc(a.id)+'" aria-pressed="'+(E[key]===a.id)+'">'+(KINDS[a.k]||KINDS.other)[1]+' '+esc(a.n)+'</button>').join('')+'</div>';
   let body='<div class="seg" role="group" aria-label="Entry type">'+[['expense','Expense'],['income','Income'],['transfer','Transfer']].map(x=>'<button type="button" data-act="etype" data-t="'+x[0]+'" aria-pressed="'+(ty===x[0])+'">'+x[1]+'</button>').join('')+'</div>'+
-   '<div class="amtbox"><span>₹</span><input id="e-amt" class="num" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0" value="'+esc(E.amount)+'" aria-label="Amount in rupees">'+(SR&&!E.id?'<button type="button" class="micbtn" data-act="voice" aria-label="Add by voice"><span class="ring"></span>'+MIC+'</button>':'')+'</div>';
+   '<div class="amtbox"><span>₹</span><input id="e-amt" class="num" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0" value="'+esc(E.amount)+'" aria-label="Amount in rupees">'+(!E.id?'<button type="button" class="micbtn" data-act="voice" aria-label="Add by voice"><span class="ring"></span>'+MIC+'</button>':'')+'</div>';
   if(!isT)body+='<div class="crow" role="group" aria-label="Category">'+cats().filter(c=>c.t===ty).map(c=>'<button type="button" class="ct" data-act="pickCat" data-n="'+esc(c.n)+'" aria-pressed="'+(E.cat===c.n)+'"><span class="ic" style="--c:'+esc(c.c)+'">'+esc(c.e)+'</span><span>'+esc(c.n)+'</span></button>').join('')+'<button type="button" class="ct new" data-act="catNewE"><b>＋</b><span>New</span></button></div>';
   if(isT){
     if(accs().length>1)body+='<div class="fld"><span>From</span>'+chips('acc')+'</div><div class="fld"><span>To</span>'+chips('to')+'</div>';
@@ -1156,6 +1170,10 @@ document.addEventListener('click',e=>{
     case 'tf':typeF=d.t;render();break;
     case 'af':accF=d.id;render();break;
     case 'cf':catF='';render();break;
+    case 'cat2':catF=catF===d.n?'':d.n;render();break;
+    case 'mf':methF=d.m;render();break;
+    case 'scope':allT=d.a==='1';render();break;
+    case 'clrF':q='';typeF='';accF='';catF='';methF='';render();break;
     case 'cat':catF=d.n;typeF='expense';setView('activity');break;
     case 'accOpen':accF=d.id;typeF='';catF='';setView('activity');break;
     case 'accNew':openAcc(null,d.k,false);break;
@@ -1202,6 +1220,7 @@ document.addEventListener('click',e=>{
     case 'voice':voiceStart();break;
     case 'voiceOk':try{localStorage.setItem('spends.voice','1')}catch(x){}drawEntry(false);voiceListen();break;
     case 'voiceBack':drawEntry(false);break;
+    case 'saySheet':syncE();drawSay('');break;
     case 'voiceDrop':VR.splice(+d.i,1);drawVoiceReview();break;
     case 'voiceSave':voiceSave();break;
     case 'quick':unlockQuick();break;
@@ -1260,7 +1279,7 @@ document.addEventListener('submit',e=>{
   if(id==='eform')submitEntry(e);
   else if(id==='cform')saveCat(e);
   else if(id==='aform')saveAcc(e);
-  else if(id==='bkform')makeBackup(e);else if(id==='obform')createAccount(e);else if(id==='pwform')submitPw(e);else if(id==='pwchange')submitPwChange(e);else if(id==='profform')saveProfile(e);else if(id==='hform')saveHandle(e);else if(id==='rform')saveRem(e);else if(id==='qform')submitQuick(e);else if(id==='bkform_')makeBackup(e);else if(id==='rsform')submitRestorePw(e);else if(id==='pform')submitPin(e);else if(id==='lkoff')submitLockOff(e);else if(id==='bform'){e.preventDefault();const raw=$('b-amt').value.trim();const v=raw===''?0:parseAmt(raw);if(isNaN(v)||v<0){$('b-err').hidden=false;return}settings.budget=v;saveSettings();closeSheet();render();toast(v?'Budget saved':'Budget removed')}
+  else if(id==='bkform')makeBackup(e);else if(id==='obform')createAccount(e);else if(id==='pwform')submitPw(e);else if(id==='pwchange')submitPwChange(e);else if(id==='profform')saveProfile(e);else if(id==='hform')saveHandle(e);else if(id==='sform'){e.preventDefault();const v=$('v-txt').value.trim();if(!v)return;voiceApply(v)}else if(id==='rform')saveRem(e);else if(id==='qform')submitQuick(e);else if(id==='bkform_')makeBackup(e);else if(id==='rsform')submitRestorePw(e);else if(id==='pform')submitPin(e);else if(id==='lkoff')submitLockOff(e);else if(id==='bform'){e.preventDefault();const raw=$('b-amt').value.trim();const v=raw===''?0:parseAmt(raw);if(isNaN(v)||v<0){$('b-err').hidden=false;return}settings.budget=v;saveSettings();closeSheet();render();toast(v?'Budget saved':'Budget removed')}
 });
 document.addEventListener('input',e=>{
   if(e.target.id==='search'){q=e.target.value;fillList()}
@@ -1463,11 +1482,11 @@ function parseSpoken(text){
   return out.slice(0,10);
 }
 function voiceStart(){
-  if(!SR){toast('Voice input is not supported in this browser');return}
+  if(!SR){syncE();drawSay('Voice recognition is not available in this browser. Type below, or tap the microphone on your keyboard to dictate.');return}
   let ok=false;try{ok=localStorage.getItem('spends.voice')==='1'}catch(e){}
   if(!ok){
     syncE();
-    showSheet('<div style="display:grid;gap:14px">'+head('Add by voice','voiceBack')+'<div class="qi voiceic">'+MIC+'</div><p class="small">Say things like <b>“250 on lunch by UPI”</b> or <b>“tea 20, auto 60 and petrol 500”</b>. You will check everything before it is saved.</p><div class="card remnote"><b>One thing to know</b><p class="muted small">Your browser turns speech into text. In Chrome, the audio is sent to Google for that. Spends does not record, keep or send it anywhere itself. Everything else still stays on this phone. Prefer not to? Skip voice and type instead.</p></div><div class="acts"><button type="button" class="btn" data-act="voiceOk">Allow and listen</button><button type="button" class="btn sec" data-act="voiceBack">Not now</button></div></div>');
+    showSheet('<div style="display:grid;gap:14px">'+head('Add by voice','voiceBack')+'<div class="qi voiceic">'+MIC+'</div><p class="small">Say things like <b>“250 on lunch by UPI”</b> or <b>“tea 20, auto 60 and petrol 500”</b>. You will check everything before it is saved.</p><div class="card remnote"><b>One thing to know</b><p class="muted small">Your browser turns speech into text. In Chrome, the audio is sent to Google for that. Spends does not record, keep or send it anywhere itself. Everything else still stays on this phone. Prefer not to? Skip voice and type instead.</p></div><div class="acts"><button type="button" class="btn" data-act="voiceOk">Allow and listen</button><button type="button" class="btn sec" data-act="saySheet">Type instead</button></div></div>');
     return;
   }
   voiceListen();
@@ -1480,14 +1499,21 @@ function voiceListen(){
   const h=()=>$('e-hint'),mic=()=>document.querySelector('.micbtn');
   r.onstart=()=>{if(mic())mic().classList.add('on');if(h()){h().hidden=false;h().textContent='Listening… say what you spent.'}};
   r.onresult=ev=>{interim='';for(let i=ev.resultIndex;i<ev.results.length;i++){const x=ev.results[i][0].transcript;if(ev.results[i].isFinal)final+=x+' ';else interim+=x}if(h()){h().hidden=false;h().textContent='“'+(final+interim).trim()+'”'}};
-  r.onerror=ev=>{const m={'not-allowed':'Microphone is blocked. Allow it in your browser settings.','service-not-allowed':'Microphone is blocked. Allow it in your browser settings.','no-speech':'I did not hear anything. Try again.','network':'Voice needs an internet connection.','audio-capture':'No microphone found.'}[ev.error];if(m)toast(m)};
-  r.onend=()=>{REC=null;if(mic())mic().classList.remove('on');const txt=(final||interim).trim();if(txt)voiceApply(txt);else if(h())h().hidden=true};
-  REC=r;try{r.start()}catch(e){REC=null;toast('Could not start the microphone')}
+  let bad='';
+  r.onerror=ev=>{bad={'not-allowed':'The microphone is blocked. Allow it for this site in your browser settings.','service-not-allowed':'Voice recognition is blocked here, which is common in an installed app.','no-speech':'I did not hear anything.','network':'Voice needs an internet connection.','audio-capture':'No microphone was found.','aborted':'','language-not-supported':'This language is not supported.'}[ev.error];if(bad===undefined)bad='Voice did not work ('+ev.error+').'};
+  r.onend=()=>{clearTimeout(wd);REC=null;if(mic())mic().classList.remove('on');const txt=(final||interim).trim();if(txt)voiceApply(txt);else drawSay((bad||'I could not hear anything.')+' You can type below, or tap the microphone on your keyboard to dictate.')};
+  const wd=setTimeout(()=>{try{r.stop()}catch(e){}},12000);
+  REC=r;try{r.start()}catch(e){REC=null;clearTimeout(wd);drawSay('Could not start the microphone. You can type below, or use your keyboard microphone.')}
+}
+function drawSay(msg){
+  showSheet('<form id="sform" novalidate><div style="display:grid;gap:14px">'+head('Say or type it','voiceBack')+(msg?'<p class="muted small">'+esc(msg)+'</p>':'')+'<label class="fld"><span>What did you spend?</span><input id="v-txt" type="text" maxlength="200" autocomplete="off" enterkeyhint="done" placeholder="250 on lunch by UPI"></label><p class="muted small">Examples: “tea 20, auto 60 and petrol 500”, “1200 groceries yesterday by cash”, “salary 50000”.</p><p id="v-err" class="err" role="alert" hidden></p><div class="acts"><button class="btn" type="submit">Add</button></div></div></form>');
+  setTimeout(()=>{const x=$('v-txt');if(x)x.focus()},120);
 }
 function voiceApply(txt){
   const items=parseSpoken(txt);
-  if(!items.length){if($('e-hint')){$('e-hint').hidden=false;$('e-hint').textContent='Heard “'+txt+'”. I could not find an amount. Try “250 on lunch”.'}return}
-  if(items.length===1&&E&&$('eform')&&!E.id){
+  if(!items.length){drawSay('Heard “'+txt+'”, but I could not find an amount. Try “250 on lunch”.');return}
+  if(items.length===1&&E&&!E.id){
+    if(!$('eform'))drawEntry(false);
     const it=items[0];syncE();
     if(it.type!==E.type){E.type=it.type;E.cat=firstCat(it.type);const ms=methodsFor(it.type);E.method=ms.some(m=>m[0]===E.method)?E.method:ms[0][0]}
     E.amount=String(it.amount);if(it.cat)E.cat=it.cat;
