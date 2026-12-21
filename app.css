@@ -539,3 +539,13 @@ details.more summary{cursor:pointer;font-weight:600;color:var(--muted);font-size
 .chips.wrapc{flex-wrap:wrap;overflow:visible}
 #eform .acts{position:sticky;bottom:0;z-index:2;background:color-mix(in srgb,var(--tone) 64%,#000);box-shadow:0 -12px 14px -8px color-mix(in srgb,var(--tone) 64%,#000)}
 .micbtn .ring{width:auto;height:auto;margin:0;display:block;pointer-events:none}
+/* entry opens full screen on phones */
+@media (max-width:639px){
+ .sheet:has(#eform){height:var(--vvh,100dvh);max-height:var(--vvh,100dvh)!important;border-radius:0;padding-top:calc(14px + env(safe-area-inset-top));display:flex;flex-direction:column}
+ #sheet:has(#eform){max-height:var(--vvh,100dvh)}
+ .sheet:has(#eform)::before{display:none}
+ .sheet:has(#eform) #eform{flex:1;display:flex;flex-direction:column;min-height:0}
+ .sheet:has(#eform) .ecol{flex:1;display:flex;flex-direction:column;gap:14px}
+ .sheet:has(#eform) .ecol>.acts{margin-top:auto}
+ .sheet:has(#eform) .ecol>.cgrid{flex:0 0 auto}
+}
