@@ -549,3 +549,10 @@ details.more summary{cursor:pointer;font-weight:600;color:var(--muted);font-size
  .sheet:has(#eform) .ecol>.acts{margin-top:auto}
  .sheet:has(#eform) .ecol>.cgrid{flex:0 0 auto}
 }
+@media (max-width:639px) and (min-height:700px){
+ .sheet:has(#eform) .ecol{gap:18px}
+ .sheet:has(#eform) .cgrid{gap:10px}
+ .sheet:has(#eform) .cgrid .ct{min-height:88px}
+ #eform .amtbox input{font-size:62px;height:74px}#eform .amtbox span{font-size:44px}
+ .sheet:has(#eform) .eamt{padding:14px 0 8px;gap:12px}
+}
