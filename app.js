@@ -452,7 +452,7 @@ function prevMonth(){const p=ym.split('-').map(Number);const d=new Date(p[0],p[1
 const monthLabel=()=>{const p=ym.split('-').map(Number);return new Date(p[0],p[1]-1,1).toLocaleDateString('en-IN',{month:'short',year:'numeric'})};
 
 /* ---------- mascot, scenes, helpers ---------- */
-const VERSION='3.0.0',BUILD='21 Dec 2026 · r19',FEEDBACK_EMAIL='';
+const VERSION='3.0.0',BUILD='21 Dec 2026 · r20',FEEDBACK_EMAIL='';
 const CAMEL='#d3a468';
 const dunePath=col=>'<ellipse cx="32" cy="43" rx="23" ry="17" fill="'+col+'"/><circle cx="32" cy="24" r="11.5" fill="'+col+'"/><rect x="17" y="53" width="9" height="7" rx="3.5" fill="'+col+'"/><rect x="38" y="53" width="9" height="7" rx="3.5" fill="'+col+'"/><g class="eyes"><circle cx="24" cy="41" r="2.7" fill="#14203f"/><circle cx="40" cy="41" r="2.7" fill="#14203f"/></g><path d="M27 47.5q5 4.5 10 0" fill="none" stroke="#14203f" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="19" cy="46" rx="3" ry="2" fill="#e58f6b" opacity=".55"/><ellipse cx="45" cy="46" rx="3" ry="2" fill="#e58f6b" opacity=".55"/>';
 const mascot=(sz,col)=>'<svg class="dune" width="'+sz+'" height="'+sz+'" viewBox="0 0 64 64" aria-hidden="true">'+dunePath(col||CAMEL)+'</svg>';
@@ -670,6 +670,7 @@ function render(){
   vw.innerHTML=({home:vHome,activity:vActivity,accounts:vAccounts,insights:vInsights,more:vMore,guide:vGuide})[view]();
   if(play||countNext){countNext=false;countUps(vw)}
   if(view==='activity')fillList();
+  if(view==='home')homeScroll();
 }
 
 function txRow(t){
@@ -739,17 +740,46 @@ function saysRow(){
 function quickRow(){
   return '<div><div class="card-h"><h2>Quick add</h2></div><div class="chips">'+quickCats().map(n=>{const c=catInfo(n);return '<button class="chip" data-act="qadd" data-n="'+esc(n)+'"><span>'+esc(c.e)+'</span>'+esc(n)+'</button>'}).join('')+'</div></div>';
 }
+function heroNew(mt,spent,inc,net,prev){
+  const dim=daysIn(),budget=settings.budget||0,p=ym.split('-').map(Number);
+  const mname=new Date(p[0],p[1]-1,1).toLocaleDateString('en-IN',{month:'long'});
+  const name=(settings.name||profName||'').trim();
+  let sub;
+  if(!mt.length)sub='Nothing logged in '+esc(mname)+' yet.';
+  else if(budget)sub=spent>budget?'<b>'+money(spent-budget)+'</b> over your budget.':'<b>'+money(budget-spent)+'</b> left of '+money(budget)+'.';
+  else if(prev>0){const d=Math.round((spent-prev)/prev*100);sub=(d>0?'▲ ':'▼ ')+'<b>'+Math.abs(d)+'%</b> '+(d>0?'more':'less')+' than last month.'}
+  else sub='Set a budget to see your daily allowance.';
+  return '<section class="hhero" aria-label="Month summary"><div class="hbg" aria-hidden="true"></div>'+
+   '<div class="hfull"><div class="htop"><div class="hhi">'+hello()+(name?', '+esc(name):'')+'</div><span class="hx-chip">'+chipText()+'</span></div>'+
+   '<div class="mnav"><button data-act="pm" aria-label="Previous month">‹</button><button class="mlab" data-act="tm" aria-label="Jump to this month"><span class="mm">'+esc(mname)+'</span><small class="num">'+p[0]+'</small></button><button data-act="nm" aria-label="Next month">›</button></div>'+
+   '<div class="hsent"><span class="hk">'+(isCurrent()?'You\'ve spent':'You spent')+'</span><b class="num" data-count="'+spent+'">'+money(spent)+'</b><span class="hs">'+sub+'</span></div>'+
+   '<div class="hspark">'+spark(mt,dim,budget)+'</div>'+
+   '<div class="hq"><button type="button" class="hqb" data-act="addRecent" aria-label="Repeat a recent entry">'+AIC.hist+'</button><span class="hqs"></span><button type="button" class="hqb" data-act="add" aria-label="Add manually">'+AIC.pen+'</button><button type="button" class="hqb a" data-act="addVoice" aria-label="Add by voice">'+MIC+'</button></div></div>'+
+   '<div class="hcomp"><div><small>'+esc(mname)+' spent</small><b class="num">'+money(spent)+'</b></div><button type="button" class="hbd" data-act="nav" data-v="insights">Breakdown</button></div></section>';
+}
 function vHome(){
   const mt=inMonth(),spent=sumBy(mt,'expense'),inc=sumBy(mt,'income');
   const b=balances();const net=accs().reduce((s,a)=>s+(b[a.id]||0),0);
-  const anyBal=accs().some(a=>a.ob)||tx.some(t=>t.acc||t.type==='transfer');
   const prev=sumBy(inMonth(prevMonth()),'expense');
-  const hero=heroHtml(mt,spent,inc,net,prev);
+  const hero=heroNew(mt,spent,inc,net,prev);
   const accRow=accs().length?'<div><div class="card-h"><h2>Accounts</h2><button class="link" data-act="nav" data-v="accounts">Manage</button></div><div class="hscroll">'+accs().map(a=>acard(a,b[a.id])).join('')+'<button class="acard add" data-act="accNew"><span style="font-size:24px">＋</span>Add account</button></div></div>':'<div class="card"><div class="card-h"><h2>Set up how you pay</h2></div><p class="muted small" style="margin-bottom:12px">Add the banks, credit cards and cash you use. Each expense can then say how it was paid, like UPI from Axis Bank, or your HDFC Regalia card.</p><div class="acts" style="flex-wrap:wrap"><button class="btn sm" data-act="accNew" data-k="bank">Add bank</button><button class="btn sec sm" data-act="accNew" data-k="card">Add card</button><button class="btn sec sm" data-act="accNew" data-k="cash">Add cash</button></div><button class="link" style="margin-top:8px" data-act="nav" data-v="guide">New here? See how to use this app</button></div>';
-  const recent=tx.slice().sort((a,b)=>b.date.localeCompare(a.date)||(b.created||0)-(a.created||0)).slice(0,6);
-  const rec='<div><div class="card-h"><h2>Recent</h2><button class="link" data-act="nav" data-v="activity">See all</button></div>'+(recent.length?'<div class="rows">'+recent.map(txRow).join('')+'</div>':emptyBox('No entries yet. Add your first spend, or explore with sample entries.'))+sampleBar()+'</div>';
-  return '<div class="stack">'+privBanner()+nameCard()+hero+saysRow()+quickRow()+budgetCard(spent)+accRow+rec+'</div>';
+  const t0=today(),y1=dstr(dayAdd(parseD(t0),-1));
+  const recent=tx.slice().sort((a,b)=>b.date.localeCompare(a.date)||(b.created||0)-(a.created||0)).slice(0,8);
+  const groups={};recent.forEach(t=>{const k=t.date===t0?'Today':t.date===y1?'Yesterday':'Earlier';(groups[k]=groups[k]||[]).push(t)});
+  const rec='<div><div class="card-h"><h2>Recent</h2><button class="link" data-act="nav" data-v="activity">See all</button></div>'+(recent.length?['Today','Yesterday','Earlier'].filter(k=>groups[k]).map(k=>'<div class="dayl">'+k+'</div><div class="rows">'+groups[k].map(txRow).join('')+'</div>').join(''):emptyBox('No entries yet. Tap the + button to add your first spend, or explore with sample entries.'))+sampleBar()+'</div>';
+  const tiles='<div class="tilesr"><div><span>Income</span><b class="num">'+money(inc)+'</b></div><div><span>Net balance</span><b class="num">'+money(net)+'</b></div></div>';
+  return '<div class="hwrap">'+hero+'<div class="hsheet"><div class="grab" aria-hidden="true"></div><div class="stack">'+privBanner()+nameCard()+rec+'<button type="button" class="chip wk" data-act="stories">▶ This week in Spends</button>'+tiles+budgetCard(spent)+quickRow()+accRow+saysRow()+'</div></div></div>';
 }
+function homeScroll(){
+  const w=document.querySelector('.hwrap');if(!w)return;
+  const bar=document.querySelector('header.bar'),bh=bar?bar.offsetHeight:64;
+  const full=Math.max(340,Math.min(560,window.innerHeight-bh-170)),comp=84,y=window.scrollY||0;
+  const hh=Math.max(comp,full-y),hp=(hh-comp)/(full-comp);
+  w.style.setProperty('--barh',bh+'px');w.style.setProperty('--hfull',full+'px');w.style.setProperty('--hh',hh+'px');w.style.setProperty('--hp',hp.toFixed(3));
+  w.classList.toggle('hc',hp<.25);
+}
+let hsTick=0;window.addEventListener('scroll',()=>{if(hsTick)return;hsTick=requestAnimationFrame(()=>{hsTick=0;homeScroll()})},{passive:true});
+window.addEventListener('resize',()=>homeScroll());
 const QUOTES=['Small entries, big clarity. Log it now and thank yourself later.','Every rupee you write down is a rupee you chose on purpose.','You do not need to be perfect. You just need to log today.','Ten seconds after paying beats ten minutes of guessing at month end.','Awareness is the first saving.','Streaks are built one tiny entry at a time.','Your future self is quietly cheering for this entry.','Know where your money goes, and you decide where it goes.','Habits compound, just like money does.','Budgets feel easy when the numbers are already in front of you.','Today\'s log is tomorrow\'s confidence.','Boring habit, powerful result. Add today\'s spends.','Missed a day? Log it now and carry on. No guilt, just the next entry.','A tracked rupee is a rupee with a purpose.','The best time to log a spend is right after you make it.'];
 function streak(){
   const ds=new Set(tx.filter(t=>!t.sample&&t.date).map(t=>t.date));
