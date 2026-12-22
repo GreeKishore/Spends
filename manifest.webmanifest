@@ -1,5 +1,6 @@
 {
   "id": "./",
+  "lang": "en-IN",
   "name": "Spends",
   "short_name": "Spends",
   "description": "A private money tracker for expenses, income, accounts and budgets in rupees.",
