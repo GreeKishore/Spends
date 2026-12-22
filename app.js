@@ -452,7 +452,7 @@ function prevMonth(){const p=ym.split('-').map(Number);const d=new Date(p[0],p[1
 const monthLabel=()=>{const p=ym.split('-').map(Number);return new Date(p[0],p[1]-1,1).toLocaleDateString('en-IN',{month:'short',year:'numeric'})};
 
 /* ---------- mascot, scenes, helpers ---------- */
-const VERSION='3.0.0',BUILD='21 Dec 2026 · r21',FEEDBACK_EMAIL='';
+const VERSION='3.0.0',BUILD='22 Dec 2026 · r22',FEEDBACK_EMAIL='';
 const CAMEL='#d3a468';
 const dunePath=col=>'<ellipse cx="32" cy="43" rx="23" ry="17" fill="'+col+'"/><circle cx="32" cy="24" r="11.5" fill="'+col+'"/><rect x="17" y="53" width="9" height="7" rx="3.5" fill="'+col+'"/><rect x="38" y="53" width="9" height="7" rx="3.5" fill="'+col+'"/><g class="eyes"><circle cx="24" cy="41" r="2.7" fill="#14203f"/><circle cx="40" cy="41" r="2.7" fill="#14203f"/></g><path d="M27 47.5q5 4.5 10 0" fill="none" stroke="#14203f" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="19" cy="46" rx="3" ry="2" fill="#e58f6b" opacity=".55"/><ellipse cx="45" cy="46" rx="3" ry="2" fill="#e58f6b" opacity=".55"/>';
 const mascot=(sz,col)=>'<svg class="dune" width="'+sz+'" height="'+sz+'" viewBox="0 0 64 64" aria-hidden="true">'+dunePath(col||CAMEL)+'</svg>';
@@ -1000,6 +1000,8 @@ let opener=null,afterSheet=null;
 function showSheet(html){if($('ov').hidden)opener=document.activeElement;$('sheet').innerHTML=html;$('ov').hidden=false;$('sheet').scrollTop=0}
 function closeSheet(){offerPw='';$('ov').hidden=true;$('sheet').innerHTML='';afterSheet=null;if(opener&&opener.focus&&document.contains(opener))try{opener.focus()}catch(e){}}
 function back(){const f=afterSheet;afterSheet=null;if(f)f();else closeSheet()}
+/* step to the parent view when the open sheet is a sub-view (its top button is a back/done action), else close */
+function stepBack(){const b=$('sheet').querySelector('.xbtn,.pdone'),a=b&&b.dataset.act;if(a&&a!=='close'&&a!=='x')b.click();else back()}
 const head=(t,x)=>'<div class="sh-h"><h2>'+t+'</h2><button type="button" class="xbtn" data-act="'+(x||'close')+'" aria-label="Close">×</button></div>';
 const swatches=(sel,id)=>'<div class="sw" id="'+id+'">'+COLORS.map(c=>'<button type="button" style="--c:'+c+'" data-c="'+c+'" aria-label="Colour '+c+'" aria-pressed="'+(c===sel)+'"></button>').join('')+'</div>';
 function parseAmt(v){const parts=String(v).replace(/[₹,\s]/g,'').split('+');let s=0;for(const p of parts){if(!/^\d*\.?\d+$/.test(p))return NaN;s+=parseFloat(p)}return s}
@@ -1224,7 +1226,7 @@ function openBudget(){
 function setView(v){view=v;try{history.replaceState(null,'','#'+v)}catch(e){try{location.hash=v}catch(x){}};render();window.scrollTo(0,0)}
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');
-  if(!el){if(e.target.id==='ov')closeSheet();return}
+  if(!el){if(e.target.id==='ov')stepBack();return}
   const a=el.dataset.act,d=el.dataset;
   switch(a){
     case 'nav':setView(d.v);break;
@@ -1361,7 +1363,7 @@ document.addEventListener('input',e=>{
   else if(e.target.id==='e-amt'||e.target.id==='e-split')hint();
   else if(e.target.id==='nameIn'){settings.name=e.target.value;clearTimeout(nameT);nameT=setTimeout(saveSettings,600)}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden)closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden)stepBack()});
 window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(TITLES[v]&&v!==view){view=v;render()}});
 
 /* ---------- reminders ---------- */
@@ -1509,7 +1511,7 @@ window.addEventListener('popstate',()=>{
   const stay=()=>{exitArmed=false;ensureGuard()};
   if(WS){closeWelcome();return stay()}
   if(ST){closeStories();return stay()}
-  if(!$('ov').hidden){back();return stay()}
+  if(!$('ov').hidden){stepBack();return stay()}
   if(unlocked&&view!=='home'){setView('home');return stay()}
   exitArmed=true;toast('Press back again to exit');clearTimeout(exitT);exitT=setTimeout(()=>{exitArmed=false;ensureGuard()},2200);
 });
