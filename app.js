@@ -452,7 +452,7 @@ function prevMonth(){const p=ym.split('-').map(Number);const d=new Date(p[0],p[1
 const monthLabel=()=>{const p=ym.split('-').map(Number);return new Date(p[0],p[1]-1,1).toLocaleDateString('en-IN',{month:'short',year:'numeric'})};
 
 /* ---------- mascot, scenes, helpers ---------- */
-const VERSION='3.0.0',BUILD='21 Dec 2026 · r20',FEEDBACK_EMAIL='';
+const VERSION='3.0.0',BUILD='21 Dec 2026 · r21',FEEDBACK_EMAIL='';
 const CAMEL='#d3a468';
 const dunePath=col=>'<ellipse cx="32" cy="43" rx="23" ry="17" fill="'+col+'"/><circle cx="32" cy="24" r="11.5" fill="'+col+'"/><rect x="17" y="53" width="9" height="7" rx="3.5" fill="'+col+'"/><rect x="38" y="53" width="9" height="7" rx="3.5" fill="'+col+'"/><g class="eyes"><circle cx="24" cy="41" r="2.7" fill="#14203f"/><circle cx="40" cy="41" r="2.7" fill="#14203f"/></g><path d="M27 47.5q5 4.5 10 0" fill="none" stroke="#14203f" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="19" cy="46" rx="3" ry="2" fill="#e58f6b" opacity=".55"/><ellipse cx="45" cy="46" rx="3" ry="2" fill="#e58f6b" opacity=".55"/>';
 const mascot=(sz,col)=>'<svg class="dune" width="'+sz+'" height="'+sz+'" viewBox="0 0 64 64" aria-hidden="true">'+dunePath(col||CAMEL)+'</svg>';
@@ -768,7 +768,7 @@ function vHome(){
   const groups={};recent.forEach(t=>{const k=t.date===t0?'Today':t.date===y1?'Yesterday':'Earlier';(groups[k]=groups[k]||[]).push(t)});
   const rec='<div><div class="card-h"><h2>Recent</h2><button class="link" data-act="nav" data-v="activity">See all</button></div>'+(recent.length?['Today','Yesterday','Earlier'].filter(k=>groups[k]).map(k=>'<div class="dayl">'+k+'</div><div class="rows">'+groups[k].map(txRow).join('')+'</div>').join(''):emptyBox('No entries yet. Tap the + button to add your first spend, or explore with sample entries.'))+sampleBar()+'</div>';
   const tiles='<div class="tilesr"><div><span>Income</span><b class="num">'+money(inc)+'</b></div><div><span>Net balance</span><b class="num">'+money(net)+'</b></div></div>';
-  return '<div class="hwrap">'+hero+'<div class="hsheet"><div class="grab" aria-hidden="true"></div><div class="stack">'+privBanner()+nameCard()+rec+'<button type="button" class="chip wk" data-act="stories">▶ This week in Spends</button>'+tiles+budgetCard(spent)+quickRow()+accRow+saysRow()+'</div></div></div>';
+  return '<div class="hwrap">'+hero+'<div class="hsheet"><div class="grab" aria-hidden="true"></div><div class="stack">'+privBanner()+nameCard()+rec+'<button type="button" class="chip weekbtn" data-act="stories">▶ This week in Spends</button>'+tiles+budgetCard(spent)+quickRow()+accRow+saysRow()+'</div></div></div>';
 }
 function homeScroll(){
   const w=document.querySelector('.hwrap');if(!w)return;
