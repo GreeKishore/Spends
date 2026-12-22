@@ -16,12 +16,17 @@
 <div class="shell">
   <nav class="nav" aria-label="Main">
     <div class="brand">Spends</div>
-    <button class="ni" data-act="nav" data-v="home"><i data-ic="home"></i><span>Home</span></button>
-    <button class="ni" data-act="nav" data-v="activity"><i data-ic="list"></i><span>Activity</span></button>
-    <button class="ni plus" data-act="add" aria-label="Add entry"><i data-ic="plus"></i><span>Add</span></button>
-    <button class="ni" data-act="nav" data-v="accounts"><i data-ic="wallet"></i><span>Accounts</span></button>
-    <button class="ni" data-act="nav" data-v="insights"><i data-ic="chart"></i><span>Insights</span></button>
-    <button class="ni only-wide" data-act="nav" data-v="more"><i data-ic="gear"></i><span>You</span></button>
+    <div class="pillnav">
+      <button class="ni" data-act="nav" data-v="home" aria-label="Home"><i data-ic="home"></i><span>Home</span></button>
+      <button class="ni" data-act="nav" data-v="activity" aria-label="Activity"><i data-ic="list"></i><span>Activity</span></button>
+      <button class="ni" data-act="nav" data-v="accounts" aria-label="Accounts"><i data-ic="wallet"></i><span>Accounts</span></button>
+      <button class="ni" data-act="nav" data-v="insights" aria-label="Insights"><i data-ic="chart"></i><span>Insights</span></button>
+      <button class="ni only-wide" data-act="nav" data-v="more"><i data-ic="gear"></i><span>You</span></button>
+    </div>
+    <div class="fab">
+      <button class="ni plus" data-act="add" aria-label="Add entry"><i data-ic="plus"></i><span>Add</span></button>
+      <button class="ni fabmic" data-act="addVoice" aria-label="Add by voice"><i data-ic="mic"></i></button>
+    </div>
   </nav>
   <div class="content">
     <header class="bar"><h1 id="title">Home</h1><div id="monthPill" class="pill"></div><button class="roundbtn hide-wide" data-act="nav" data-v="more" aria-label="You: profile and settings"><i data-ic="gear"></i></button></header>
