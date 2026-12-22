@@ -1,4 +1,4 @@
-const V = 'spends-v22';
+const V = 'spends-v23';
 const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'privacy.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -30,6 +30,14 @@ async function remCheck(){
     const at=r.h*60+r.m;if(mins<at||mins>at+180)continue;
     const k=r.id+td;if(fired[k])continue;fired[k]=1;
     await self.registration.showNotification('Spends',{body:String(r.label||'Anything to log today?').slice(0,60),icon:'icon-192.png',badge:'icon-192.png',tag:'spends-rem'});
+  }
+  const dues=(await remGet(db,'dues'))||[];
+  if(now.getHours()>=9){
+    const tm=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1),tms=tm.getFullYear()+'-'+String(tm.getMonth()+1).padStart(2,'0')+'-'+String(tm.getDate()).padStart(2,'0');
+    for(const d of dues){
+      if(typeof d!=='string'||d>tms)continue;const k='due'+d+td;if(fired[k])continue;fired[k]=1;
+      await self.registration.showNotification('Spends',{body:d<td?'A bill or card payment is overdue. Open Spends to see which.':d===td?'A bill or card payment is due today. Open Spends to see which.':'A bill or card payment is due tomorrow. Open Spends to see which.',icon:'icon-192.png',badge:'icon-192.png',tag:'spends-due'});
+    }
   }
   await remPut(db,'fired',fired);db.close();
 }

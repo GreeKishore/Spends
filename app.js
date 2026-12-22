@@ -71,7 +71,7 @@ function cleanSettings(s){
   s=s&&typeof s==='object'?s:{};
   const o={cur:CURS[s.cur]?s.cur:'INR',pal:PALS[s.pal]?s.pal:'camel',email:/^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(s.email||'')&&String(s.email).length<=80?s.email:'',mobile:/^\+?[0-9 ]{7,16}$/.test(s.mobile||'')?s.mobile:'',budget:NUM(s.budget,0,1e10)||0,theme:['system','light','dark'].indexOf(s.theme)>=0?(s.theme==='system'&&!s.themeSet?'dark':s.theme):'dark',themeSet:!!s.themeSet,accent:hex6(s.accent,'#0f9d76'),name:STR(s.name,24)};
   if(Array.isArray(s.cats))o.cats=s.cats.slice(0,80).map(c=>c&&typeof c==='object'&&STR(c.n,24)?{n:STR(c.n,24),e:STR(c.e,8)||'•',c:hex6(c.c,'#6e7d89'),t:c.t==='income'?'income':'expense',lim:NUM(c.lim,0,1e10)||0}:null).filter(Boolean);
-  if(Array.isArray(s.accs))o.accs=s.accs.slice(0,40).map(a=>a&&typeof a==='object'&&IDOK(a.id)&&STR(a.n,40)?{id:a.id,n:STR(a.n,40),k:KINDS[a.k]?a.k:'other',c:hex6(a.c,'#6e7d89'),ob:NUM(a.ob,-1e10,1e10)||0,bank:STR(a.bank,28),card:STR(a.card,28),last4:/^\d{4}$/.test(a.last4||'')?a.last4:'',sample:a.sample?true:undefined}:null).filter(Boolean);
+  if(Array.isArray(s.accs))o.accs=s.accs.slice(0,40).map(a=>a&&typeof a==='object'&&IDOK(a.id)&&STR(a.n,40)?{id:a.id,n:STR(a.n,40),k:KINDS[a.k]?a.k:'other',c:hex6(a.c,'#6e7d89'),ob:NUM(a.ob,-1e10,1e10)||0,bank:STR(a.bank,28),card:STR(a.card,28),last4:/^\d{4}$/.test(a.last4||'')?a.last4:'',sd:Math.round(NUM(a.sd,1,31)||0),dd:Math.round(NUM(a.dd,1,31)||0),lim:NUM(a.lim,0,1e10)||0,sample:a.sample?true:undefined}:null).filter(Boolean);
   if(Array.isArray(s.handles))o.handles=s.handles.slice(0,10).map(h=>h&&typeof h==='object'&&IDOK(h.id)&&STR(h.l,20)&&STR(h.v,60)?{id:h.id,l:STR(h.l,20),v:STR(h.v,60)}:null).filter(Boolean);
   if(Array.isArray(s.rem))o.rem=s.rem.slice(0,8).map(r=>{
     if(!r||typeof r!=='object'||!IDOK(r.id))return null;
@@ -80,6 +80,13 @@ function cleanSettings(s){
     return {id:r.id,on:r.on!==false,h:h==null?21:Math.round(h),m:m==null?0:Math.round(m),days:days,label:STR(r.label,40)};
   }).filter(Boolean);
   else if(s.nudge&&typeof s.nudge==='object'&&s.nudge.on)o.rem=[{id:'r1',on:true,h:Math.round(NUM(s.nudge.h,0,23)||21),m:0,days:[0,1,2,3,4,5,6],label:''}];
+  o.alerts=s.alerts!==false;
+  if(Array.isArray(s.bills))o.bills=s.bills.slice(0,60).map(b=>{
+    if(!b||typeof b!=='object'||!IDOK(b.id)||!STR(b.n,30))return null;
+    const amt=NUM(b.amt,0.01,1e10),day=Math.round(NUM(b.day,1,31)||0);if(amt==null||!day)return null;
+    const pd={};if(b.paid&&typeof b.paid==='object')Object.keys(b.paid).filter(k=>/^\d{4}-\d{2}$/.test(k)&&b.paid[k]).sort().slice(-14).forEach(k=>{pd[k]=true});
+    return {id:b.id,n:STR(b.n,30),amt:amt,day:day,kind:BILLKIND[b.kind]?b.kind:'bill',cat:STR(b.cat,24),acc:STR(b.acc,48),last:/^\d{4}-\d{2}$/.test(b.last||'')?b.last:'',from:/^\d{4}-\d{2}$/.test(b.from||'')?b.from:'0000-00',paid:pd}
+  }).filter(Boolean);
   if(Array.isArray(s.rec))o.rec=s.rec.slice(0,60).map(r=>{
     if(!r||typeof r!=='object'||!IDOK(r.id)||!isDate(r.next)||['weekly','monthly','yearly'].indexOf(r.freq)<0)return null;
     const amount=NUM(r.amount,0.01,1e10);if(amount==null)return null;
@@ -343,7 +350,7 @@ function lockNow(){
 }
 function resetAll(skipConfirm){
   if(!skipConfirm&&!confirm('This permanently erases all Spends data on this phone. If you have a backup you can restore it afterwards. Continue?'))return;
-  ['spends.v1','spends.lock','spends.lastBy','spends.lastMethod','spends.wel','spends.bn','spends.fired','spends.qdecl','spends.voice'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+  ['spends.v1','spends.lock','spends.lastBy','spends.lastMethod','spends.wel','spends.bn','spends.fired','spends.nd','spends.qdecl','spends.voice'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
   try{indexedDB.deleteDatabase('spends-dk');indexedDB.deleteDatabase('spends-rem')}catch(e){}
   ready=false;location.reload();
 }
@@ -452,7 +459,7 @@ function prevMonth(){const p=ym.split('-').map(Number);const d=new Date(p[0],p[1
 const monthLabel=()=>{const p=ym.split('-').map(Number);return new Date(p[0],p[1]-1,1).toLocaleDateString('en-IN',{month:'short',year:'numeric'})};
 
 /* ---------- mascot, scenes, helpers ---------- */
-const VERSION='3.0.0',BUILD='22 Dec 2026 · r22',FEEDBACK_EMAIL='';
+const VERSION='3.0.0',BUILD='22 Dec 2026 · r23',FEEDBACK_EMAIL='';
 const CAMEL='#d3a468';
 const dunePath=col=>'<ellipse cx="32" cy="43" rx="23" ry="17" fill="'+col+'"/><circle cx="32" cy="24" r="11.5" fill="'+col+'"/><rect x="17" y="53" width="9" height="7" rx="3.5" fill="'+col+'"/><rect x="38" y="53" width="9" height="7" rx="3.5" fill="'+col+'"/><g class="eyes"><circle cx="24" cy="41" r="2.7" fill="#14203f"/><circle cx="40" cy="41" r="2.7" fill="#14203f"/></g><path d="M27 47.5q5 4.5 10 0" fill="none" stroke="#14203f" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="19" cy="46" rx="3" ry="2" fill="#e58f6b" opacity=".55"/><ellipse cx="45" cy="46" rx="3" ry="2" fill="#e58f6b" opacity=".55"/>';
 const mascot=(sz,col)=>'<svg class="dune" width="'+sz+'" height="'+sz+'" viewBox="0 0 64 64" aria-hidden="true">'+dunePath(col||CAMEL)+'</svg>';
@@ -753,7 +760,7 @@ function heroNew(mt,spent,inc,net,prev){
    '<div class="hfull"><div class="htop"><div class="hhi">'+hello()+(name?', '+esc(name):'')+'</div><span class="hx-chip">'+chipText()+'</span></div>'+
    '<div class="mnav"><button data-act="pm" aria-label="Previous month">‹</button><button class="mlab" data-act="tm" aria-label="Jump to this month"><span class="mm">'+esc(mname)+'</span><small class="num">'+p[0]+'</small></button><button data-act="nm" aria-label="Next month">›</button></div>'+
    '<div class="hsent"><span class="hk">'+(isCurrent()?'You\'ve spent':'You spent')+'</span><b class="num" data-count="'+spent+'">'+money(spent)+'</b><span class="hs">'+sub+'</span></div>'+
-   '<div class="hspark">'+spark(mt,dim,budget)+'</div>'+
+   '<div class="hspark">'+spark(mt,dim,budget)+'</div>'+alertPill()+
    '<div class="hq"><button type="button" class="hqb" data-act="addRecent" aria-label="Repeat a recent entry">'+AIC.hist+'</button><span class="hqs"></span><button type="button" class="hqb" data-act="add" aria-label="Add manually">'+AIC.pen+'</button><button type="button" class="hqb a" data-act="addVoice" aria-label="Add by voice">'+MIC+'</button></div></div>'+
    '<div class="hcomp"><div><small>'+esc(mname)+' spent</small><b class="num">'+money(spent)+'</b></div><button type="button" class="hbd" data-act="nav" data-v="insights">Breakdown</button></div></section>';
 }
@@ -768,7 +775,7 @@ function vHome(){
   const groups={};recent.forEach(t=>{const k=t.date===t0?'Today':t.date===y1?'Yesterday':'Earlier';(groups[k]=groups[k]||[]).push(t)});
   const rec='<div><div class="card-h"><h2>Recent</h2><button class="link" data-act="nav" data-v="activity">See all</button></div>'+(recent.length?['Today','Yesterday','Earlier'].filter(k=>groups[k]).map(k=>'<div class="dayl">'+k+'</div><div class="rows">'+groups[k].map(txRow).join('')+'</div>').join(''):emptyBox('No entries yet. Tap the + button to add your first spend, or explore with sample entries.'))+sampleBar()+'</div>';
   const tiles='<div class="tilesr"><div><span>Income</span><b class="num">'+money(inc)+'</b></div><div><span>Net balance</span><b class="num">'+money(net)+'</b></div></div>';
-  return '<div class="hwrap">'+hero+'<div class="hsheet"><div class="grab" aria-hidden="true"></div><div class="stack">'+privBanner()+nameCard()+rec+'<button type="button" class="chip weekbtn" data-act="stories">▶ This week in Spends</button>'+tiles+budgetCard(spent)+quickRow()+accRow+saysRow()+'</div></div></div>';
+  return '<div class="hwrap">'+hero+'<div class="hsheet"><div class="grab" aria-hidden="true"></div><div class="stack">'+privBanner()+nameCard()+nudgeCard()+dueCard()+rec+'<button type="button" class="chip weekbtn" data-act="stories">▶ This week in Spends</button>'+tiles+budgetCard(spent)+quickRow()+accRow+saysRow()+'</div></div></div>';
 }
 function homeScroll(){
   const w=document.querySelector('.hwrap');if(!w)return;
@@ -856,7 +863,7 @@ function vAccounts(){
   return '<div class="stack"><div class="hero"><div><div class="k">Net balance across accounts</div><div class="v num">'+money(net)+'</div></div></div>'+
     (assets.length?'<div class="card"><div class="card-h"><h2>Accounts and wallets</h2></div>'+assets.map(line).join('')+'</div>':'')+
     (cards.length?'<div class="card"><div class="card-h"><h2>Credit cards</h2></div>'+cards.map(line).join('')+'<p class="muted small" style="margin-top:8px">A negative balance is the amount you owe. Pay a card bill with a transfer so it is not counted as spending.</p></div>':'')+
-    '<div class="acts"><button class="btn" data-act="accNew">Add account</button><button class="btn sec" data-act="xfer">Transfer money</button></div></div>';
+    cycleCards()+'<div class="acts"><button class="btn" data-act="accNew">Add account</button><button class="btn sec" data-act="xfer">Transfer money</button></div></div>';
 }
 
 let insCat='',insDay=-1,insWd=-1;
@@ -946,7 +953,8 @@ function vMore(){
      srow('₹','Everyday currency',null,esc(settings.cur||'INR'),'curSheet')+
      srow('🔗','Payment handles','UPI IDs and other ways to get paid',(settings.handles||[]).length||'','handles')+
      srow('🎯','Monthly budget',null,settings.budget?money(settings.budget):'Set','budget')+
-     srow('🏦','Accounts and cards',null,accs().length||'','nav',' data-v="accounts"')+'</div>'+
+     srow('🏦','Accounts and cards',null,accs().length||'','nav',' data-v="accounts"')+
+     srow('📅','Bills, EMIs and due dates','Calendar and alerts',billsList().length||'','bills')+'</div>'+
    '<div class="card"><div class="card-h"><h2>Expense categories</h2><button class="link" data-act="catNew" data-t="expense">Add</button></div>'+cats().filter(c=>c.t==='expense').map(catRow).join('')+'</div>'+
    '<div class="card"><div class="card-h"><h2>Income categories</h2><button class="link" data-act="catNew" data-t="income">Add</button></div>'+cats().filter(c=>c.t==='income').map(catRow).join('')+'</div>'+
    recCard()+
@@ -1172,11 +1180,11 @@ let A=null;
 function openAcc(id,kind,fromEntry){
   const ex=id?accById(id):null;
   if(ex){const bn=ex.bank||(ex.k==='bank'?ex.n:'');const pre=BANKS.some(x=>x[0]===bn);
-    A={id:ex.id,k:ex.k,bank:bn?(pre?bn:'__other'):'',bankOther:bn&&!pre?bn:'',card:ex.card||'',last4:ex.last4||'',wn:ex.k==='wallet'?ex.n:'',c:ex.c,ob:ex.k==='card'?String(-(ex.ob||0)||''):String(ex.ob||''),err:'',fromEntry:false};afterSheet=null}
-  else{A={id:null,k:kind||'bank',bank:'',bankOther:'',card:'',last4:'',wn:'',c:COLORS[6],ob:'',err:'',fromEntry:!!fromEntry};afterSheet=fromEntry?()=>drawEntry(false):null}
+    A={id:ex.id,k:ex.k,bank:bn?(pre?bn:'__other'):'',bankOther:bn&&!pre?bn:'',card:ex.card||'',last4:ex.last4||'',sd:ex.sd?String(ex.sd):'',dd:ex.dd?String(ex.dd):'',lim:ex.lim?String(ex.lim):'',wn:ex.k==='wallet'?ex.n:'',c:ex.c,ob:ex.k==='card'?String(-(ex.ob||0)||''):String(ex.ob||''),err:'',fromEntry:false};afterSheet=null}
+  else{A={id:null,k:kind||'bank',bank:'',bankOther:'',card:'',last4:'',sd:'',dd:'',lim:'',wn:'',c:COLORS[6],ob:'',err:'',fromEntry:!!fromEntry};afterSheet=fromEntry?()=>drawEntry(false):null}
   drawAcc();
 }
-function syncA(){const g=i=>$(i)?$(i).value:null;let v;if((v=g('a-bo'))!==null)A.bankOther=v;if((v=g('a-card'))!==null)A.card=v;if((v=g('a-l4'))!==null)A.last4=v;if((v=g('a-wn'))!==null)A.wn=v;if((v=g('a-ob'))!==null)A.ob=v}
+function syncA(){const g=i=>$(i)?$(i).value:null;let v;if((v=g('a-bo'))!==null)A.bankOther=v;if((v=g('a-card'))!==null)A.card=v;if((v=g('a-l4'))!==null)A.last4=v;if((v=g('a-wn'))!==null)A.wn=v;if((v=g('a-ob'))!==null)A.ob=v;if((v=g('a-sd'))!==null)A.sd=v;if((v=g('a-dd'))!==null)A.dd=v;if((v=g('a-lim'))!==null)A.lim=v}
 function drawAcc(){
   const k=A.k;
   let f='<div class="fld"><span>Type</span><div class="chips" style="flex-wrap:wrap">'+PICK_KINDS.map(x=>'<button type="button" class="chip" data-act="aKind" data-k="'+x+'" aria-pressed="'+(k===x)+'">'+KINDS[x][1]+' '+KINDS[x][0]+'</button>').join('')+'</div></div>';
@@ -1186,6 +1194,7 @@ function drawAcc(){
   }
   if(k==='card')f+='<label class="fld"><span>Card name</span><input id="a-card" type="text" maxlength="28" autocomplete="off" value="'+esc(A.card)+'" placeholder="Regalia, Millennia, Amazon Pay..."></label>';
   if(k==='bank'||k==='card')f+='<label class="fld"><span>Last 4 digits (optional)</span><input id="a-l4" inputmode="numeric" maxlength="4" autocomplete="off" value="'+esc(A.last4)+'" placeholder="1234"></label>';
+  if(k==='card')f+='<div class="fld"><span>Billing cycle (for due reminders)</span><div class="two"><label><small>Statement day</small><input id="a-sd" inputmode="numeric" maxlength="2" autocomplete="off" value="'+esc(A.sd)+'" placeholder="e.g. 5"></label><label><small>Due day</small><input id="a-dd" inputmode="numeric" maxlength="2" autocomplete="off" value="'+esc(A.dd)+'" placeholder="e.g. 25"></label></div></div><label class="fld"><span>Credit limit (optional)</span><input id="a-lim" inputmode="decimal" autocomplete="off" value="'+esc(A.lim)+'" placeholder="0"></label>';
   if(k==='wallet')f+='<label class="fld"><span>Wallet name</span><input id="a-wn" type="text" maxlength="28" autocomplete="off" value="'+esc(A.wn)+'" placeholder="Paytm, PhonePe wallet, Amazon Pay..."></label>';
   const bal=k==='card'?'Amount you owe right now (₹)':k==='cash'?'Cash in hand right now (₹)':'Balance right now (₹)';
   f+='<div class="fld"><span>Colour</span>'+swatches(A.c,'a-sw')+'</div><label class="fld"><span>'+bal+'</span><input id="a-ob" inputmode="decimal" autocomplete="off" value="'+esc(A.ob)+'" placeholder="0"></label><p class="muted small">Balances update as you add entries. This is the starting point they count from.</p>';
@@ -1207,9 +1216,13 @@ function saveAcc(e){
   let ob=0;const raw=String(A.ob).trim();
   if(raw!==''){const neg=raw[0]==='-';ob=parseAmt(neg?raw.slice(1):raw);if(isNaN(ob))return fail('Enter the balance as a number.');if(neg)ob=-ob}
   if(k==='card')ob=-Math.abs(ob);
+  let sd=0,dd=0,lim=0;
+  if(k==='card'){const a1=String(A.sd).trim(),a2=String(A.dd).trim();
+    if(a1||a2){sd=+a1;dd=+a2;if(!Number.isInteger(sd)||!Number.isInteger(dd)||sd<1||sd>31||dd<1||dd>31)return fail('Statement day and due day must both be numbers from 1 to 31, or leave both empty.')}
+    const l=String(A.lim).trim();if(l){lim=parseAmt(l);if(isNaN(lim)||lim<0)return fail('Enter the credit limit as a number.')}}
   const list=accs().map(x=>Object.assign({},x));
   if(list.some(x=>x.id!==A.id&&x.n.toLowerCase()===n.toLowerCase()))return fail('You already have "'+n+'". Edit that one, or change the card name to tell them apart.');
-  const obj={id:A.id||'a'+Date.now().toString(36),n:n,k:k,c:A.c,ob:ob,bank:(k==='bank'||k==='card')?bankName:'',card:k==='card'?A.card.trim():'',last4:l4};
+  const obj={id:A.id||'a'+Date.now().toString(36),n:n,k:k,c:A.c,ob:ob,bank:(k==='bank'||k==='card')?bankName:'',card:k==='card'?A.card.trim():'',last4:l4,sd:sd,dd:dd,lim:lim};
   if(A.id){const i=list.findIndex(x=>x.id===A.id);if(list[i]&&list[i].sample)obj.sample=true;list[i]=obj}else list.push(obj);
   settings.accs=list;saveSettings();
   if(A.fromEntry&&E){if(E.type==='transfer'){if(!E.acc)E.acc=obj.id;else E.to=obj.id}else E.acc=obj.id;const f=afterSheet;afterSheet=null;render();if(f)f();toast('Account saved');return}
@@ -1220,6 +1233,205 @@ function saveAcc(e){
 function openBudget(){
   showSheet('<form id="bform" novalidate><div style="display:grid;gap:16px">'+head('Monthly budget')+'<label class="fld"><span>Spending limit per month (₹)</span><input id="b-amt" inputmode="decimal" autocomplete="off" value="'+(settings.budget||'')+'" placeholder="0" style="font-size:24px;font-family:var(--display);font-weight:700"></label><p class="muted small">Applies to every month. Leave it empty to remove the limit.</p><p id="b-err" class="err" role="alert" hidden>Enter a number.</p><div class="acts"><button type="submit" class="btn">Save budget</button></div></div></form>');
   setTimeout(()=>$('b-amt').focus(),30);
+}
+
+/* ---------- card cycles, bills and EMIs, smart alerts ---------- */
+const dInM=(y,m)=>new Date(y,m+1,0).getDate();
+const mkD=(y,m,d)=>dstr(new Date(y,m,Math.min(d,dInM(y,m))));
+const dayDiff=(a,b)=>Math.round((parseD(b)-parseD(a))/864e5);
+const whenTxt=n=>n<0?(-n)+(n===-1?' day':' days')+' overdue':n===0?'today':n===1?'tomorrow':'in '+n+' days';
+const shortD=s=>parseD(s).toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+const ymAdd=(s,n)=>{const p=s.split('-').map(Number),d=new Date(p[0],p[1]-1+n,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
+const BILLKIND={bill:['Bill','🧾'],emi:['EMI','🏷️'],sub:['Subscription','🔁']};
+const billsList=()=>settings.bills||[];
+const alertsOn=()=>settings.alerts!==false;
+function dueFor(st,a){const sp=parseD(st);return a.dd>a.sd?mkD(sp.getFullYear(),sp.getMonth(),a.dd):mkD(sp.getFullYear(),sp.getMonth()+1,a.dd)}
+function cardCycle(a,ref){
+  if(!a||a.k!=='card'||!a.sd||!a.dd)return null;
+  ref=ref||today();const r=parseD(ref);
+  let st=mkD(r.getFullYear(),r.getMonth(),a.sd);if(st>ref)st=mkD(r.getFullYear(),r.getMonth()-1,a.sd);
+  const sp=parseD(st),nx=mkD(sp.getFullYear(),sp.getMonth()+1,a.sd),pv=mkD(sp.getFullYear(),sp.getMonth()-1,a.sd);
+  const spent=(f,t)=>tx.filter(x=>typeOf(x)==='expense'&&x.acc===a.id&&x.date>f&&x.date<=t).reduce((s,x)=>s+(x.total||x.amount),0);
+  const paid=tx.filter(x=>typeOf(x)==='transfer'&&x.to===a.id&&x.date>st).reduce((s,x)=>s+x.amount,0);
+  const billed=spent(pv,st),cur=spent(st,nx),due=Math.max(0,billed-paid),dueDate=dueFor(st,a),nextDue=dueFor(nx,a);
+  const owed=Math.max(0,-(balances()[a.id]||0));
+  return {a:a,st:st,nx:nx,billed:billed,paid:paid,due:due,cur:cur,dueDate:dueDate,dueIn:dayDiff(ref,dueDate),nextDue:nextDue,closesIn:dayDiff(ref,nx),owed:owed,lim:a.lim||0,util:a.lim?owed/a.lim:0};
+}
+const cardCycles=()=>accs().map(a=>cardCycle(a)).filter(Boolean);
+function billMonthItem(b,m){
+  if(m<(b.from||'0000-00')||(b.last&&m>b.last))return null;
+  const p=m.split('-').map(Number);
+  return {key:'b:'+b.id+':'+m,date:mkD(p[0],p[1]-1,b.day),kind:b.kind,name:b.n,amt:b.amt,paid:!!(b.paid&&b.paid[m]),bill:b,ym:m};
+}
+function dues(from,to){
+  const out=[],fy=from.slice(0,7),ty=to.slice(0,7);
+  billsList().forEach(b=>{for(let m=fy;m<=ty;m=ymAdd(m,1)){const it=billMonthItem(b,m);if(it&&it.date>=from&&it.date<=to)out.push(it)}});
+  cardCycles().forEach(c=>{
+    const n=c.a.n,ft=(d,amt,paid,est)=>{if(d>=from&&d<=to)out.push({key:'c:'+c.a.id+':'+d,date:d,kind:'card',name:n+' bill',amt:amt,paid:paid,est:est,card:c})};
+    ft(c.dueDate,c.due>0?c.due:c.billed,c.billed>0&&c.due===0,false);ft(c.nextDue,c.cur,false,true);
+  });
+  (settings.rec||[]).forEach(r=>{
+    if(!r.active||r.type==='income')return;let d=r.next,n=0;
+    while(d<=to&&n<40){if(d>=from)out.push({key:'r:'+r.id+':'+d,date:d,kind:'rec',name:r.note||r.cat||'Recurring',amt:r.amount,paid:false,auto:true});d=addInterval(d,r.freq,r.anchor);n++}
+  });
+  return out.sort((x,y)=>x.date.localeCompare(y.date)||x.name.localeCompare(y.name));
+}
+const openDues=()=>{const t=today();return dues(dstr(dayAdd(parseD(t),-45)),dstr(dayAdd(parseD(t),60))).filter(d=>!d.paid&&!(d.auto&&d.date<=t)&&!(d.est&&d.amt<=0))};
+const sumDay=(a,t)=>a.reduce((s,x)=>s+(x.amount||0),0);
+function nudges(){
+  const L=[],td=today(),mo=td.slice(0,7),dn=+td.slice(8,10),dim=dInM(+mo.slice(0,4),+mo.slice(5,7)-1);
+  openDues().forEach(d=>{
+    if(d.auto||d.est)return;const n=dayDiff(td,d.date);if(n>3)return;
+    const nm=d.kind==='card'?d.name:d.name+(d.kind==='emi'&&!/emi/i.test(d.name)?' EMI':'');
+    L.push({k:d.key+':'+(n<0?'o':n),p:n<0?1:2,i:n<0?'⚠️':'🔔',t:nm+' of '+money(d.amt)+' is due '+whenTxt(n)+'.',go:d.kind==='card'?'pay':'bills',id:d.card?d.card.a.id:'',amt:d.amt,note:n<0?'Pay it soon to avoid late fees.':''});
+  });
+  cardCycles().forEach(c=>{
+    if(c.closesIn>=0&&c.closesIn<=2&&c.cur>0)L.push({k:'cl:'+c.a.id+':'+c.nx,p:3,i:'💳',t:c.a.n+' statement closes '+whenTxt(c.closesIn)+'. '+money(c.cur)+' billed so far.',go:'acc',note:'Big purchases made after the statement date get the longest time to pay.'});
+    if(c.lim&&c.util>=.7)L.push({k:'ut:'+c.a.id+':'+mo,p:3,i:'📈',t:c.a.n+' is '+Math.round(c.util*100)+'% of its limit.',go:'acc',note:'Staying under about 30% looks better on your credit score.'});
+  });
+  const spent=sumBy(inMonth(mo),'expense'),bud=settings.budget||0;
+  if(bud>0){
+    if(spent>=bud)L.push({k:'bo:'+mo,p:1,i:'🚨',t:'You are over this month\'s budget by '+money(spent-bud)+'.',go:'ins'});
+    else if(spent>=bud*.8)L.push({k:'b8:'+mo,p:2,i:'🎯',t:'You have used '+Math.round(spent/bud*100)+'% of your budget with '+(dim-dn)+' days left.',go:'ins'});
+    else if(dn>=5){const proj=spent/dn*dim;if(proj>bud*1.1)L.push({k:'bp:'+mo,p:3,i:'📊',t:'At this pace you will spend about '+money(Math.round(proj/100)*100)+' this month, over your '+money(bud)+' budget.',go:'ins'})}
+  }
+  const mt=inMonth(mo).filter(t=>typeOf(t)==='expense'),by={};mt.forEach(t=>{by[t.cat]=(by[t.cat]||0)+t.amount});
+  const prevs=[1,2,3].map(i=>inMonth(ymAdd(mo,-i)).filter(t=>typeOf(t)==='expense'));
+  cats().filter(c=>c.t==='expense').forEach(c=>{
+    const s=by[c.n]||0;
+    if(c.lim>0&&s>=c.lim)L.push({k:'cl2:'+c.n+':'+mo,p:2,i:c.e,t:c.n+' is over its '+money(c.lim)+' limit ('+money(s)+').',go:'ins'});
+    else if(c.lim>0&&s>=c.lim*.8)L.push({k:'cl8:'+c.n+':'+mo,p:3,i:c.e,t:c.n+' has used '+Math.round(s/c.lim*100)+'% of its limit.',go:'ins'});
+    else{
+      const hist=prevs.map(p=>p.filter(t=>t.cat===c.n).reduce((q,t)=>q+t.amount,0)),have=prevs.filter(p=>p.length).length;
+      if(have>=2){const avg=hist.reduce((q,x)=>q+x,0)/have;if(avg>=1000&&s>avg*1.25&&s-avg>=500)L.push({k:'av:'+c.n+':'+mo,p:4,i:c.e,t:c.n+' is already '+money(s)+' this month, above your usual '+money(Math.round(avg))+'.',go:'ins'})}
+    }
+  });
+  const seen={};tx.filter(t=>typeOf(t)==='expense'&&t.date>=dstr(dayAdd(parseD(td),-1))&&!t.rec).forEach(t=>{const k=[t.date,t.note,t.amount,t.acc].join('|');if(seen[k]&&t.note)L.push({k:'dup:'+t.id,p:3,i:'👯',t:'Looks like "'+t.note+'" for '+money(t.amount)+' was added twice.',go:'act'});seen[k]=1});
+  return L.sort((a,b)=>a.p-b.p);
+}
+function ndGone(){let m={};try{m=JSON.parse(localStorage.getItem('spends.nd')||'{}')}catch(e){}return m}
+const liveNudges=()=>{const gone=ndGone(),td=today();return nudges().filter(n=>gone[n.k]!==td)};
+function nudgeCard(){
+  const L=liveNudges().slice(0,3);
+  if(!L.length)return '';
+  return '<div class="nudges" role="region" aria-label="Heads up">'+L.map(n=>'<div class="nd p'+n.p+'"><span class="ndi" aria-hidden="true">'+n.i+'</span><div class="ndt"><p>'+esc(n.t)+'</p>'+(n.note?'<small>'+esc(n.note)+'</small>':'')+'<div class="nda"><button type="button" class="link" data-act="ndGo" data-go="'+n.go+'" data-id="'+esc(n.id||'')+'" data-amt="'+(n.amt||0)+'">'+({pay:'Pay now',bills:'Open bills',acc:'See cards',ins:'See insights',act:'Review'}[n.go]||'Open')+'</button></div></div><button type="button" class="ndx" data-act="ndX" data-k="'+esc(n.k)+'" aria-label="Dismiss">×</button></div>').join('')+'</div>';
+}
+function alertPill(){
+  const L=liveNudges(),u=L.filter(n=>n.p<=2).length;if(!L.length)return '';
+  return '<button type="button" class="hal'+(u?' hot':'')+'" data-act="alScroll">🔔 '+(u?u+' need'+(u===1?'s':'')+' attention':L.length+' tip'+(L.length===1?'':'s'))+'</button>';
+}
+function dueCard(){
+  const L=openDues().slice(0,3);
+  if(!L.length&&!billsList().length&&!cardCycles().length)return '<button type="button" class="card duec empty" data-act="bills"><span class="dci">📅</span><span><b>Track bills, EMIs and card due dates</b><small>Get a heads-up before they are due</small></span></button>';
+  if(!L.length)return '<div class="card duec"><div class="card-h"><h2>Coming up</h2><button class="link" data-act="bills">Calendar</button></div><p class="muted small">Nothing due soon.</p></div>';
+  return '<div class="card duec"><div class="card-h"><h2>Coming up</h2><button class="link" data-act="bills">Calendar</button></div>'+L.map(duRow).join('')+'</div>';
+}
+function duRow(d){
+  const n=dayDiff(today(),d.date),k=d.kind==='card'?['Card','💳']:d.kind==='rec'?['Auto','🔄']:BILLKIND[d.kind]||BILLKIND.bill;
+  return '<div class="dur'+(n<0&&!d.paid?' late':'')+'"><span class="dui">'+k[1]+'</span><span class="dut"><b>'+esc(d.name)+'</b><small>'+shortD(d.date)+' · '+(d.paid?'Paid':d.auto?'Auto-added '+whenTxt(n):whenTxt(n))+(d.est?' · estimate':'')+'</small></span><span class="dua num">'+(d.amt>0?money(d.amt):'')+'</span></div>';
+}
+/* cards on the Accounts screen */
+function cycleCards(){
+  const cs=accs().filter(a=>a.k==='card');if(!cs.length)return '';
+  return '<div class="card"><div class="card-h"><h2>Card cycles</h2></div>'+cs.map(a=>{
+    const c=cardCycle(a);
+    if(!c)return '<div class="cyc"><b>'+esc(a.n)+'</b><p class="muted small">Add the statement day and due day to see this card\'s billing cycle and get due reminders.</p><button class="btn sec sm" data-act="accEdit" data-id="'+esc(a.id)+'">Set dates</button></div>';
+    const span=Math.max(1,dayDiff(c.st,c.nx)),done=Math.min(span,dayDiff(c.st,today())),dc=c.dueIn<0&&c.due>0;
+    return '<div class="cyc"><div class="cyh"><b>'+esc(a.n)+'</b><button class="link" data-act="accEdit" data-id="'+esc(a.id)+'">Edit</button></div>'+
+     '<div class="cyk">This cycle</div><div class="cyv num">'+money(c.cur)+'</div><div class="pbar" aria-hidden="true"><i style="width:'+Math.round(done/span*100)+'%"></i></div>'+
+     '<p class="muted small">Statement on '+shortD(c.nx)+' ('+whenTxt(c.closesIn)+'). Next bill due '+shortD(c.nextDue)+'.</p>'+
+     (c.billed>0||c.paid>0?'<div class="cyl"><span>Last statement</span><b class="num">'+money(c.billed)+'</b></div><div class="cyl"><span>Paid since</span><b class="num">'+money(c.paid)+'</b></div><div class="cyl'+(dc?' late':'')+'"><span>'+(c.due>0?'Still to pay by '+shortD(c.dueDate)+' ('+whenTxt(c.dueIn)+')':'Last bill')+'</span><b class="num">'+(c.due>0?money(c.due):'All paid ✓')+'</b></div>':'')+
+     (c.due>0?'<button class="btn sm" data-act="payCard" data-id="'+esc(a.id)+'" data-amt="'+c.due+'">Pay '+money(c.due)+'</button>':'')+
+     (c.lim?'<div class="cyl"><span>Limit used</span><b class="num">'+Math.round(c.util*100)+'% of '+money(c.lim)+'</b></div><div class="pbar'+(c.util>=.7?' hot':'')+'" aria-hidden="true"><i style="width:'+Math.min(100,Math.round(c.util*100))+'%"></i></div>':'')+'</div>';
+  }).join('')+'<p class="muted small" style="margin-top:8px">Spend is counted from entries paid with the card. Pay the bill with a transfer to the card so it shows as paid.</p></div>';
+}
+function payCard(id,amt){
+  openEntry(null,'transfer');E.to=id;E.amount=String(Math.round(amt*100)/100);if(E.acc===id)E.acc=(accs().find(a=>a.id!==id&&a.k!=='card')||{}).id||'';drawEntry(false);
+}
+/* bills sheet */
+let BM='',BD='',BF=null;
+function openBills(){
+  const td=today();if(!BM)BM=td.slice(0,7);
+  const p=BM.split('-').map(Number),first=new Date(p[0],p[1]-1,1),lead=(first.getDay()+6)%7,n=dInM(p[0],p[1]-1);
+  const from=BM+'-01',to=BM+'-'+pad(n),items=dues(from,to).filter(d=>!(d.est&&d.amt<=0));
+  const by={};items.forEach(d=>{(by[d.date]=by[d.date]||[]).push(d)});
+  let g='<div class="bcal" role="grid">'+['M','T','W','T','F','S','S'].map(x=>'<span class="bwd">'+x+'</span>').join('');
+  for(let i=0;i<lead;i++)g+='<span></span>';
+  for(let d=1;d<=n;d++){const ds=BM+'-'+pad(d),it=by[ds]||[];
+    g+='<button type="button" class="bday'+(ds===td?' today':'')+(ds===BD?' sel':'')+'" data-act="billDay" data-d="'+ds+'" aria-label="'+d+(it.length?', '+it.length+' due':'')+'">'+d+(it.length?'<i class="dots">'+it.slice(0,3).map(x=>'<u class="'+(x.paid?'ok':x.date<td?'late':x.kind==='card'?'crd':x.kind)+'"></u>').join('')+'</i>':'')+'</button>'}
+  g+='</div>';
+  const list=BD?items.filter(d=>d.date===BD):items,pm=('Notification' in window)?Notification.permission:'none';
+  const row=d=>{const nn=dayDiff(td,d.date),act=d.paid||d.auto?'':d.kind==='card'?'<button type="button" class="btn sm sec" data-act="payCard" data-id="'+esc(d.card.a.id)+'" data-amt="'+d.card.due+'"'+(d.card.due>0&&!d.est?'':' hidden')+'>Pay</button>':'<button type="button" class="btn sm sec" data-act="billPaid" data-id="'+esc(d.bill.id)+'" data-m="'+d.ym+'">Paid</button>';
+    return '<div class="dur'+(nn<0&&!d.paid&&!d.auto?' late':'')+'">'+(d.bill?'<button type="button" class="dutb" data-act="billEdit" data-id="'+esc(d.bill.id)+'">':'<div class="dutb">')+duInner(d)+(d.bill?'</button>':'</div>')+act+'</div>'};
+  const tot=items.filter(d=>!d.auto&&!d.paid).reduce((s,d)=>s+(d.amt||0),0);
+  showSheet('<div class="bills">'+head('Bills <i>and dues</i>')+
+   '<div class="mnav sm"><button type="button" data-act="billMo" data-n="-1" aria-label="Previous month">‹</button><span class="mlab">'+first.toLocaleDateString('en-IN',{month:'long',year:'numeric'})+'</span><button type="button" data-act="billMo" data-n="1" aria-label="Next month">›</button></div>'+g+
+   '<div class="legend"><span><u class="bill"></u>Bill</span><span><u class="emi"></u>EMI</span><span><u class="crd"></u>Card</span><span><u class="late"></u>Overdue</span><span><u class="ok"></u>Paid</span></div>'+
+   '<div class="card-h" style="margin-top:6px"><h2>'+(BD?shortD(BD):'This month')+'</h2><span class="muted small">'+(tot>0?money(tot)+' to pay':'')+'</span></div>'+
+   (list.length?'<div class="dulist">'+list.map(row).join('')+'</div>':'<p class="muted small">'+(BD?'Nothing due on this day.':'Nothing due this month. Add a bill, EMI or card dates to see them here.')+'</p>')+
+   '<div class="acts"><button type="button" class="btn" data-act="billNew">Add bill or EMI</button></div>'+
+   '<div class="alrow"><label class="alt"><input type="checkbox" id="al-on" data-act="alToggle"'+(alertsOn()?' checked':'')+'> Smart alerts and due reminders</label>'+(alertsOn()&&pm==='default'?'<button type="button" class="btn sm sec" data-act="billPerm">Allow notifications</button>':alertsOn()&&pm==='denied'?'<small class="muted">Notifications are blocked in your browser settings.</small>':'')+'</div></div>');
+}
+function duInner(d){const nn=dayDiff(today(),d.date),k=d.kind==='card'?['Card','💳']:d.kind==='rec'?['Auto','🔄']:BILLKIND[d.kind]||BILLKIND.bill;
+  return '<span class="dui">'+k[1]+'</span><span class="dut"><b>'+esc(d.name)+'</b><small>'+shortD(d.date)+' · '+(d.paid?'Paid':d.auto?'Added automatically':whenTxt(nn))+(d.est?' · estimate':'')+'</small></span><span class="dua num">'+(d.amt>0?money(d.amt):'')+'</span>'}
+function newBF(){return {id:null,kind:'bill',n:'',amt:'',day:String(+today().slice(8,10)),cat:(cats().find(c=>c.n==='Bills')||cats().find(c=>c.n==='Other')||{n:''}).n,acc:'',left:'',err:''}}
+function openBillForm(id){
+  const b=id&&billsList().find(x=>x.id===id);
+  if(b){const m=today().slice(0,7);BF={id:b.id,kind:b.kind,n:b.n,amt:String(b.amt),day:String(b.day),cat:b.cat||'',acc:b.acc||'',left:b.last?String(Math.max(0,((+b.last.slice(0,4))-(+m.slice(0,4)))*12+(+b.last.slice(5,7))-(+m.slice(5,7))+1)):'',err:''}}
+  else BF=newBF();
+  drawBillForm();
+}
+function syncBF(){const g=i=>$(i)?$(i).value:null;let v;if((v=g('bf-n'))!==null)BF.n=v;if((v=g('bf-amt'))!==null)BF.amt=v;if((v=g('bf-day'))!==null)BF.day=v;if((v=g('bf-cat'))!==null)BF.cat=v;if((v=g('bf-acc'))!==null)BF.acc=v;if((v=g('bf-left'))!==null)BF.left=v}
+function drawBillForm(){
+  const f=BF;
+  showSheet('<form id="billform" novalidate><div style="display:grid;gap:16px">'+head(f.id?'Edit bill':'New bill or EMI','billsBack')+
+   '<div class="fld"><span>Type</span><div class="seg" role="group">'+Object.keys(BILLKIND).map(k=>'<button type="button" data-act="bfKind" data-k="'+k+'" aria-pressed="'+(f.kind===k)+'">'+BILLKIND[k][0]+'</button>').join('')+'</div></div>'+
+   '<label class="fld"><span>Name</span><input id="bf-n" type="text" maxlength="30" autocomplete="off" value="'+esc(f.n)+'" placeholder="'+(f.kind==='emi'?'Home loan, phone EMI...':f.kind==='sub'?'Netflix, Spotify...':'Electricity, rent, broadband...')+'"></label>'+
+   '<label class="fld"><span>Amount each month (₹)</span><input id="bf-amt" inputmode="decimal" autocomplete="off" value="'+esc(f.amt)+'" placeholder="0"></label>'+
+   '<label class="fld"><span>Due on day of month (1 to 31)</span><input id="bf-day" inputmode="numeric" maxlength="2" autocomplete="off" value="'+esc(f.day)+'"></label>'+
+   (f.kind==='emi'?'<label class="fld"><span>Instalments left (including this month)</span><input id="bf-left" inputmode="numeric" maxlength="3" autocomplete="off" value="'+esc(f.left)+'" placeholder="12"></label>':'')+
+   '<label class="fld"><span>Category</span><select id="bf-cat">'+cats().filter(c=>c.t==='expense').map(c=>'<option value="'+esc(c.n)+'"'+(f.cat===c.n?' selected':'')+'>'+esc(c.e+' '+c.n)+'</option>').join('')+'</select></label>'+
+   '<label class="fld"><span>Paid from (optional)</span><select id="bf-acc"><option value="">Not set</option>'+accs().map(a=>'<option value="'+esc(a.id)+'"'+(f.acc===a.id?' selected':'')+'>'+esc(a.n)+'</option>').join('')+'</select></label>'+
+   '<p id="bf-err" class="err" role="alert"'+(f.err?'':' hidden')+'>'+esc(f.err)+'</p><div class="acts">'+(f.id?'<button type="button" class="btn danger" data-act="billDel">Delete</button>':'')+'<button type="submit" class="btn">Save</button></div></div></form>');
+}
+function saveBill(e){
+  e.preventDefault();syncBF();const f=BF,fail=m=>{f.err=m;$('bf-err').textContent=m;$('bf-err').hidden=false};
+  const n=f.n.trim();if(!n)return fail('Give it a name.');
+  const amt=parseAmt(f.amt);if(isNaN(amt)||amt<=0)return fail('Enter the amount as a number.');
+  const day=+f.day;if(!Number.isInteger(day)||day<1||day>31)return fail('Due day must be between 1 and 31.');
+  const td=today(),mo=td.slice(0,7),first=day>=+td.slice(8,10)?mo:ymAdd(mo,1);
+  let last='';
+  if(f.kind==='emi'){const l=+f.left;if(!Number.isInteger(l)||l<1||l>480)return fail('Enter how many instalments are left.');last=ymAdd(f.id?mo:first,l-1)}
+  const old=f.id&&billsList().find(x=>x.id===f.id);
+  const o={id:f.id||'b'+Date.now().toString(36),n:n,amt:amt,day:day,kind:f.kind,cat:f.cat||'',acc:f.acc,last:last,from:old?old.from:mo,paid:old?old.paid:{}};
+  const L=billsList().filter(x=>x.id!==o.id);if(!old&&L.length>=60)return fail('You can keep up to 60 bills.');
+  settings.bills=L.concat([o]);saveSettings();syncRemSW();render();openBills();toast('Saved');
+}
+function billPaid(id,m){
+  const b=billsList().find(x=>x.id===id);if(!b)return;
+  const a=b.acc&&accById(b.acc),method=a?({card:'Credit card',cash:'Cash',wallet:'Wallet'}[a.k]||'UPI'):'UPI';
+  const t={id:'bp-'+b.id+'-'+m,type:'expense',amount:b.amt,total:b.amt,split:1,date:today(),note:b.n,created:Date.now(),cat:b.cat||'Other',method:method,acc:b.acc||''};
+  if(!tx.some(x=>x.id===t.id))put(t);
+  b.paid=b.paid||{};b.paid[m]=true;const ks=Object.keys(b.paid).sort();while(ks.length>14)delete b.paid[ks.shift()];
+  saveSettings();syncRemSW();render();openBills();toast('Marked paid and added to your spends');
+}
+function ndDo(go,id,amt){
+  if(go==='pay'){closeSheet();payCard(id,+amt||0)}
+  else if(go==='bills')openBills();
+  else if(go==='acc')setView('accounts');
+  else if(go==='act')setView('activity');
+  else setView('insights');
+}
+/* notifications: the open app fires them; a generic, name-free hint is also given to the service worker */
+function alertTick(){
+  if(!ready||!unlocked||!alertsOn())return;
+  const now=new Date();if(now.getHours()<9)return;
+  const td=today();let fired={};try{fired=JSON.parse(localStorage.getItem('spends.fired')||'{}')}catch(e){}
+  const todo=nudges().filter(n=>n.p<=2&&!fired['nd:'+n.k+td]);if(!todo.length)return;
+  todo.forEach(n=>{fired['nd:'+n.k+td]=1});
+  try{localStorage.setItem('spends.fired',JSON.stringify(fired))}catch(e){}
+  const msg=todo.slice(0,2).map(n=>n.t).join('\n')+(todo.length>2?'\n+'+(todo.length-2)+' more':'');
+  notify(msg);
 }
 
 /* ---------- events ---------- */
@@ -1257,6 +1469,21 @@ document.addEventListener('click',e=>{
     case 'pickMethod':{syncE();E.method=d.m;E.acc=defAcc(E.method);const mk=(methodsFor(E.type).find(x=>x[0]===E.method)||[])[2];E.pkey='acc';E.picker=(mk&&mk!=='cash'&&accs().filter(a=>a.k===mk).length>1)?'acc':null;drawEntry(false);break}
     case 'aBank':{syncA();A.bank=d.b;const pb=BANKS.find(x=>x[0]===d.b);if(pb)A.c=pb[1];drawAcc();break}
     case 'budget':openBudget();break;
+    case 'bills':BD='';openBills();break;
+    case 'billsBack':BF=null;openBills();break;
+    case 'billMo':BM=ymAdd(BM||today().slice(0,7),+d.n);BD='';openBills();break;
+    case 'billDay':BD=BD===d.d?'':d.d;openBills();break;
+    case 'billNew':openBillForm(null);break;
+    case 'billEdit':openBillForm(d.id);break;
+    case 'bfKind':syncBF();BF.kind=d.k;drawBillForm();break;
+    case 'billDel':if(arm('bdel',el)){settings.bills=billsList().filter(x=>x.id!==BF.id);saveSettings();syncRemSW();BF=null;render();openBills();toast('Deleted')}break;
+    case 'billPaid':billPaid(d.id,d.m);break;
+    case 'billPerm':try{Notification.requestPermission().then(()=>{openBills();syncRemSW()})}catch(x){toast('Notifications are not available here')}break;
+    case 'alToggle':settings.alerts=!!el.checked;saveSettings();syncRemSW();setTimeout(openBills,0);break;
+    case 'payCard':payCard(d.id,+d.amt||0);break;
+    case 'alScroll':{const t=document.querySelector('.nudges');if(t)window.scrollTo({top:t.getBoundingClientRect().top+window.scrollY-110,behavior:reduceMotion()?'auto':'smooth'});break}
+    case 'ndGo':ndDo(d.go,d.id,d.amt);break;
+    case 'ndX':{const m=ndGone(),td=today();Object.keys(m).forEach(k=>{if(m[k]!==td)delete m[k]});m[d.k]=td;try{localStorage.setItem('spends.nd',JSON.stringify(m))}catch(x){}render();break}
     case 'catNew':openCat(null,d.t,false);break;
     case 'catEdit':openCat(d.n,d.t,false);break;
     case 'catNewE':syncE();openCat(null,E.type,true);break;
@@ -1355,6 +1582,7 @@ document.addEventListener('submit',e=>{
   const id=e.target.id;
   if(id==='eform')submitEntry(e);
   else if(id==='cform')saveCat(e);
+  else if(id==='billform')saveBill(e);
   else if(id==='aform')saveAcc(e);
   else if(id==='bkform')makeBackup(e);else if(id==='obform')createAccount(e);else if(id==='pwform')submitPw(e);else if(id==='pwchange')submitPwChange(e);else if(id==='profform')saveProfile(e);else if(id==='hform')saveHandle(e);else if(id==='sform'){e.preventDefault();const v=$('v-txt').value.trim();if(!v)return;voiceApply(v)}else if(id==='rform')saveRem(e);else if(id==='qform')submitQuick(e);else if(id==='bkform_')makeBackup(e);else if(id==='rsform')submitRestorePw(e);else if(id==='pform')submitPin(e);else if(id==='lkoff')submitLockOff(e);else if(id==='bform'){e.preventDefault();const raw=$('b-amt').value.trim();const v=raw===''?0:parseAmt(raw);if(isNaN(v)||v<0){$('b-err').hidden=false;return}settings.budget=v;saveSettings();closeSheet();render();toast(v?'Budget saved':'Budget removed')}
 });
@@ -1384,6 +1612,7 @@ async function notify(body){
 }
 function remTick(){
   if(!ready||!unlocked)return;
+  alertTick();
   const now=new Date(),dn=now.getDay(),mins=now.getHours()*60+now.getMinutes(),td=today();let fired={},ch=false;
   try{fired=JSON.parse(localStorage.getItem('spends.fired')||'{}')}catch(e){}
   Object.keys(fired).forEach(k=>{if(k.slice(-10)!==td){delete fired[k];ch=true}});
@@ -1400,8 +1629,10 @@ async function syncRemSW(){
   try{
     const list=remList().map(r=>({id:r.id,on:r.on,h:r.h,m:r.m,days:r.days,label:r.label||''}));
     await idb2('readwrite',s=>s.put(list,'list'));
+    const dl=alertsOn()?Array.from(new Set(openDues().filter(d=>!d.auto&&!d.est).map(d=>d.date))):[];
+    await idb2('readwrite',s=>s.put(dl,'dues'));
     const reg=await navigator.serviceWorker.ready;
-    if(reg.periodicSync&&list.some(r=>r.on))await reg.periodicSync.register('spends-rem',{minInterval:3600000});
+    if(reg.periodicSync&&(list.some(r=>r.on)||dl.length))await reg.periodicSync.register('spends-rem',{minInterval:3600000});
   }catch(e){}
 }
 const idb2=(mode,fn)=>new Promise((res,rej)=>{const r=indexedDB.open('spends-rem',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=()=>rej(r.error);r.onsuccess=()=>{const db=r.result,t=db.transaction('k',mode),q=fn(t.objectStore('k'));t.oncomplete=()=>{db.close();res(q&&q.result)};t.onerror=()=>{db.close();rej(t.error)}}});
