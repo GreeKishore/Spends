@@ -539,20 +539,66 @@ details.more summary{cursor:pointer;font-weight:600;color:var(--muted);font-size
 .chips.wrapc{flex-wrap:wrap;overflow:visible}
 #eform .acts{position:sticky;bottom:0;z-index:2;background:color-mix(in srgb,var(--tone) 64%,#000);box-shadow:0 -12px 14px -8px color-mix(in srgb,var(--tone) 64%,#000)}
 .micbtn .ring{width:auto;height:auto;margin:0;display:block;pointer-events:none}
-/* entry opens full screen on phones */
-@media (max-width:639px){
- .sheet:has(#eform){height:var(--vvh,100dvh);max-height:var(--vvh,100dvh)!important;border-radius:0;padding-top:calc(14px + env(safe-area-inset-top));display:flex;flex-direction:column}
- #sheet:has(#eform){max-height:var(--vvh,100dvh)}
- .sheet:has(#eform)::before{display:none}
- .sheet:has(#eform) #eform{flex:1;display:flex;flex-direction:column;min-height:0}
- .sheet:has(#eform) .ecol{flex:1;display:flex;flex-direction:column;gap:14px}
- .sheet:has(#eform) .ecol>.acts{margin-top:auto}
- .sheet:has(#eform) .ecol>.cgrid{flex:0 0 auto}
+/* ---- bottom bar: tabs pill + plus/mic button (phones) ---- */
+.pillnav,.fab{display:contents}
+.fabmic{display:none}
+@media (max-width:899px){
+ .nav{background:none;border:0;box-shadow:none;padding:0;gap:10px;width:min(440px,calc(100% - 24px));align-items:center}
+ .pillnav{display:flex;flex:1;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+ .pillnav .ni{min-height:50px}.pillnav .ni span{display:none}.pillnav .ni svg{width:23px;height:23px}
+ .pillnav .ni[aria-current="page"]{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+ .fab{display:flex;align-items:center;gap:4px;flex:0 0 auto;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:5px;height:62px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+ .fab .ni.plus{flex:0 0 48px;width:48px;height:48px;min-height:48px;margin:0 0 0 4px;background:none;box-shadow:none;color:inherit}
+ .fab .ni.plus svg{width:26px;height:26px}
+ .fabmic{display:grid;flex:0 0 46px;width:46px;height:46px;min-height:46px;margin:0;background:#fff8ea;color:#1a1208;border-radius:50%;place-items:center;padding:0}
+ .fabmic svg{width:22px;height:22px}
 }
-@media (max-width:639px) and (min-height:700px){
- .sheet:has(#eform) .ecol{gap:18px}
- .sheet:has(#eform) .cgrid{gap:10px}
- .sheet:has(#eform) .cgrid .ct{min-height:88px}
- #eform .amtbox input{font-size:62px;height:74px}#eform .amtbox span{font-size:44px}
- .sheet:has(#eform) .eamt{padding:14px 0 8px;gap:12px}
+/* ---- Add screen, Settl-style rows ---- */
+.sh-h h2{font-family:var(--display);font-size:26px;font-weight:500;line-height:1.15}
+.sh-h h2 i{font-style:italic}
+.sh-h .pdone{font-weight:700;color:var(--accent);background:none;border:0;font-size:16px}
+.noterow{display:flex;align-items:center;gap:8px}
+.noteq{flex:1;min-width:0;height:48px;background:none!important;border:0!important;padding:0;font-size:21px;font-family:var(--display);color:var(--ink)}
+.noteq:focus{outline:none}
+#eform .noterow .micbtn{position:relative;flex:0 0 42px;width:42px;height:42px;padding:0;justify-content:center;background:rgba(255,255,255,.12)}
+#eform .noterow .micbtn b{display:none}
+.bigamt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 14px;border-bottom:1px solid var(--line)}
+.curchip{flex:0 0 auto;padding:9px 14px;border-radius:999px;background:rgba(255,255,255,.1);font-size:14px;font-weight:600}
+#eform .bigamt input{flex:1;min-width:0;width:100%;height:78px;border:0;background:none;text-align:right;font-family:var(--display);font-weight:700;font-size:62px;letter-spacing:-.02em;color:var(--ink);padding:0;field-sizing:fixed}
+#eform .bigamt input:focus{outline:none}
+.frow{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px}
+.frow>span{color:var(--muted);font-size:16px}
+.cchip{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 14px 0 16px;border-radius:999px;border:0;background:rgba(255,255,255,.1);color:var(--ink);font-size:15px;font-weight:600;max-width:68%}
+.cchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cchip svg{flex:0 0 auto}
+.frow .more{background:none;border:0;color:var(--ink);text-decoration:underline;font-size:15px;font-weight:600}
+.plist{display:grid;gap:8px}
+.prow{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:8px 14px;border:0;border-radius:16px;background:rgba(255,255,255,.07);color:var(--ink);font-size:16px;font-weight:600;text-align:left}
+.prow .pi{font-size:22px;width:30px;text-align:center;flex:0 0 auto}.prow .pt{flex:1;min-width:0}.prow .pt small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
+.prow .pc{color:var(--accent);font-weight:700}
+.prow[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 24%,transparent);outline:1.5px solid var(--accent)}
+.prow.add{background:none;border:1.5px dashed var(--line)}
+.amenu{display:grid;gap:6px}
+.aopt{display:flex;align-items:center;gap:16px;width:100%;padding:12px 0;border:0;background:none;color:var(--ink);text-align:left}
+.aopt .aic{flex:0 0 52px;width:52px;height:52px;border-radius:12px;display:grid;place-items:center;color:#2b1f10;transform:rotate(-3deg)}
+.aopt .aic svg{width:26px;height:26px}
+.aopt .at b{display:block;font-size:19px;font-weight:600}.aopt .at small{color:var(--muted);font-size:14px}
+#eform .acts{flex-direction:column}
+#eform .acts .btn{width:100%;border-radius:999px;height:54px}
+#eform .acts .btn.sec{height:40px;min-height:0;background:none;color:var(--muted);font-size:15px}
+#eform .ecol{gap:8px}
+#eform .seg button{height:36px}
+#eform .noteq{height:42px;font-size:20px}
+#eform .bigamt{padding:0 0 8px}
+#eform .bigamt input{height:64px;font-size:54px}
+.frow{min-height:48px}
+.cchip{height:40px}
+@media (max-height:640px){
+ #eform .acts{flex-direction:row;gap:8px;padding-top:6px}
+ #eform .acts .btn{height:46px;min-height:46px;font-size:15px}
+ #eform .acts .btn.sec{flex:0 0 auto;width:auto;padding:0 14px;font-size:13px;background:rgba(255,255,255,.12);color:var(--ink)}
+ #eform .bigamt input{height:52px;font-size:44px}
+ .frow{min-height:44px}.cchip{height:36px}
+ #eform .noteq{height:38px;font-size:18px}
+ #eform .seg button{height:32px}
+ #eform .ecol{gap:4px}
 }
